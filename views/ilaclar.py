@@ -177,8 +177,9 @@ if ui.need_plan():
                 st.warning(t(ui.IRREGULAR_MSG), icon="⚠️")
             if err:
                 st.error(t(err))
-            st.markdown(t(f'<p class="ta-source">Line in the summary: {ui.esc(med.raw_line)}</p>'
-                        f'<p class="ta-note">{ui.DOCTOR_NOTE}</p>'), unsafe_allow_html=True)
+            st.markdown(t(ui.source_html(med.raw_line, "Line in the summary:") if med.source != "manual"
+                          else f'<p class="ta-source">{ui.esc(med.raw_line)}</p>')
+                        + t(f'<p class="ta-note">{ui.DOCTOR_NOTE}</p>'), unsafe_allow_html=True)
 
             with st.expander(t("Change times, days or duration")):
                 tk, dk, wk = ui.times_key(med), ui.days_key(med), ui.weekdays_key(med)

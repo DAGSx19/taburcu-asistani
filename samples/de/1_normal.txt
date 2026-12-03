@@ -1,0 +1,12 @@
+ENTLASSUNGSBERICHT (erfundener Beispieltext, kein echter Patient)
+Patientin: Ayşe Örnek, 64 Jahre
+Diagnose: Ambulant erworbene Lungenentzündung, Typ-2-Diabetes
+Während des Klinikaufenthalts erhielt sie Antibiotika über die Vene; ihr Allgemeinzustand hat sich gebessert.
+
+Entlassungsmedikation:
+1. Augmentin 1000 mg 2x1, um 08:00 und 20:00 Uhr, nach dem Essen, 7 Tage
+2. Metformin 1000 mg 2-mal täglich um 09:00 und 21:00 Uhr, nach den Mahlzeiten, 30 Tage
+3. Pantoprazol 40 mg einmal täglich morgens auf nüchternen Magen, 14 Tage
+4. Parol 500 mg alle 6 Stunden nach dem Essen, 5 Tage
+
+Kontrolle: Kommen Sie am 15.12.2026 zur Kontrolle in die Ambulanz für Lungenheilkunde.

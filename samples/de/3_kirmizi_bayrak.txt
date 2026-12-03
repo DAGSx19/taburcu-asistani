@@ -1,0 +1,14 @@
+ENTLASSUNGSBERICHT (erfundener Beispieltext, kein echter Patient)
+Patientin: Zeynep Örnek, 58 Jahre
+Diagnose: Transitorische ischämische Attacke, Bluthochdruck
+Nach der Bildgebung wurde ihre Behandlung angepasst und sie wurde entlassen.
+
+Entlassungsmedikation:
+1. Ecopirin 100 mg einmal täglich mittags, nach den Mahlzeiten, 90 Tage
+2. Atorvastatin 40 mg einmal täglich abends zum Essen, 90 Tage
+3. Amlodipin 5 mg einmal täglich morgens nach dem Essen, 90 Tage
+
+ACHTUNG: Bei Sprachstörungen, Schwäche in Arm oder Bein, Lähmung im Gesicht, BRUSTSCHMERZEN,
+HERZRASEN oder Bewusstlosigkeit gehen Sie ohne zu warten in die Notaufnahme.
+
+Kontrolle: 10.12.2026 Ambulanz für Neurologie.

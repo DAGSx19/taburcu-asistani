@@ -1,0 +1,13 @@
+ENTLASSUNGSBERICHT (erfundener Beispieltext, kein echter Patient)
+Patient: Mehmet Örnek, 71 Jahre
+Diagnose: Verschlechterung einer Herzinsuffizienz
+Die Schwellung der Beine ging mit entwässernder Behandlung (Diuretikum) zurück.
+
+Entlassungsmedikation:
+1. Coraspin 1x1, dauerhaft
+2. Ramipril 5 mg, 30 Tage
+3. Lasix 40 mg morgens und abends nach dem Essen, 10 Tage
+4. Coumadin 5 mg eine halbe oder 1 Tablette abends, je nach INR-Wert
+5. Ventolin 2 Hübe bei Bedarf
+
+Kontrolle: Kontrolle in der kardiologischen Ambulanz in 2 Wochen.

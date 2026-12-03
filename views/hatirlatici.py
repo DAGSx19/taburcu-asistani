@@ -76,7 +76,7 @@ if ui.need_plan():
                 f"<li><b>{ui.esc(it['label'])}</b>, {ui.esc(med.dose or t('dose unclear'))}, "
                 f"{ui.esc(t(ui.frequency_label(med)).lower())}: {ui.esc(day_text)} "
                 f"{ui.esc(', '.join(it['times']))}, {days_text}"
-                f'<br><span class="ta-source">Source: {ui.esc(med.raw_line)}</span></li>'
+                + "<br>" + ui.source_html(med.raw_line, "Source:", tag="span") + "</li>"
             )
         if result.control_date:
             lines.append(f"<li><b>Follow-up appointment</b>: {ui.fmt_date(result.control_date)}"

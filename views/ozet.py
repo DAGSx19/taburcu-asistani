@@ -3,6 +3,7 @@ import streamlit as st
 
 from i18n import t
 
+import i18n
 import ui
 from parser import MAX_INPUT_CHARS, parse_discharge
 from redflags import find_red_flags
@@ -78,17 +79,19 @@ st.write(
 st.subheader(t("1. Paste the text"))
 st.selectbox(t("You can also choose a ready-made sample to try"), [OWN_TEXT, *SAMPLES],
              key=ui.bind("sample", OWN_TEXT), on_change=load_sample, format_func=t)
-st.text_area(t("Discharge summary"), key=ui.bind("doc_text", ""), on_change=ui.sync, args=("doc_text",),
-             height=280, placeholder=t("Example (in Turkish): Metformin 1000 mg günde 2 kez yemekten sonra, 30 gün\n(Metformin 1000 mg twice a day after meals, 30 days)"))
 _sample = st.session_state.get("sample")
-if _sample in SAMPLES:
-    st.caption(t("The sample is in Turkish because the app reads Turkish discharge summaries."))
-    with st.expander(t("English translation of this sample")):
-        try:
-            _en = (ui.APP_DIR / "samples" / "en" / SAMPLES[_sample]).read_text(encoding="utf-8")
-        except OSError:
-            _en = ""
-        st.markdown(t('<div class="ta-translation">' + ui.esc(_en).replace("\n", "<br>") + "</div>"),
+_translated = _sample in SAMPLES and i18n.LANG != "tr"
+st.text_area(t("Discharge summary (original, in Turkish)") if _translated else t("Discharge summary"), key=ui.bind("doc_text", ""), on_change=ui.sync, args=("doc_text",),
+             height=280, placeholder=t("Example (in Turkish): Metformin 1000 mg günde 2 kez yemekten sonra, 30 gün\n(Metformin 1000 mg twice a day after meals, 30 days)"))
+if _translated:
+    st.caption(t("The box above keeps the Turkish original because the app reads Turkish discharge summaries."))
+    try:
+        _tx = (ui.APP_DIR / "samples" / i18n.LANG / SAMPLES[_sample]).read_text(encoding="utf-8")
+    except OSError:
+        _tx = ""
+    with st.container(border=True, key="sample_translation"):
+        st.markdown(f'<h4 class="ta-h4">{ui.esc(t("Translation of the sample"))}</h4>'
+                    '<div class="ta-translation">' + ui.esc(_tx).replace("\n", "<br>") + "</div>",
                     unsafe_allow_html=True)
 
 st.subheader(t("2. Choose the date you start your medicines"))
@@ -124,8 +127,8 @@ if unreadable:
              "(Parol 500 mg 3 times a day after eating, 5 days)."))
     with st.container(border=True, key="unreadable_box"):
         for u in unreadable:
-            st.markdown(t(f'<p class="ta-source">{ui.esc(u.line)}</p>'
-                        f'<p class="ta-unread-reason">{ui.esc(u.reason)}</p>'), unsafe_allow_html=True)
+            st.markdown(ui.source_html(u.line) + t(f'<p class="ta-unread-reason">{ui.esc(u.reason)}</p>'),
+                        unsafe_allow_html=True)
 
 if other_lines:
     with st.expander(t(f"Other lines in your summary ({len(other_lines)}), not medicine instructions")):
@@ -133,4 +136,4 @@ if other_lines:
                  "are not part of the plan. Check them yourself; if one of them is a medicine, write it on "
                  "its own line with its dose and how often to take it."))
         for line in other_lines:
-            st.markdown(t(f'<p class="ta-source">{ui.esc(line)}</p>'), unsafe_allow_html=True)
+            st.markdown(ui.source_html(line), unsafe_allow_html=True)

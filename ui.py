@@ -171,6 +171,9 @@ h3.ta-h3 { margin-top: 1.4rem; }
 ol.ta-questions li { margin-bottom: .5rem; font-weight: 600; }
 .ta-qr svg { width: 260px; height: 260px; border: 2px solid var(--line); border-radius: 12px; }
 
+.ta-source .ta-trans { display: block; color: var(--ink); font-style: italic; margin-top: .15rem; }
+.ta-source .ta-orig { color: var(--muted); font-size: .85rem; }
+
 /* Emergency */
 .ta-sos { background: var(--danger-bg); border: 3px solid var(--danger); border-radius: 16px; padding: 1.2rem 1.4rem; color: var(--danger); }
 .ta-sos strong { display: block; font-size: 1.45rem; line-height: 1.3; }
@@ -451,3 +454,43 @@ def read_aloud(text: str, height: int = 64):
     import streamlit.components.v1 as components
     from share import speech_html
     components.html(speech_html(text, i18n.SPEECH[i18n.LANG], t("🔊 Read aloud"), t("Stop")), height=height)
+
+
+_LINE_TRANSLATIONS = {}
+
+
+def line_translation(line: str):
+    """English or German version of a line from the sample texts (None for other text).
+
+    The samples ship with line-by-line translations in samples/en and samples/de.
+    A text the user pastes is never translated: the app has no translation service.
+    """
+    lang = i18n.LANG
+    if lang == "tr":
+        return None
+    if lang not in _LINE_TRANSLATIONS:
+        table = {}
+        for f in (APP_DIR / "samples").glob("*.txt"):
+            other = APP_DIR / "samples" / lang / f.name
+            try:
+                src = f.read_text(encoding="utf-8").splitlines()
+                dst = other.read_text(encoding="utf-8").splitlines()
+            except OSError:
+                continue
+            if len(src) == len(dst):
+                table.update({a.strip(): b.strip() for a, b in zip(src, dst) if a.strip()})
+        _LINE_TRANSLATIONS[lang] = table
+    return _LINE_TRANSLATIONS[lang].get(line.strip())
+
+
+def source_html(line: str, label: str = "", tag: str = "p") -> str:
+    """The original (Turkish) line, plus its translation when the line is from a sample."""
+    head = f"{esc(t(label))} " if label else ""
+    out = f'<{tag} class="ta-source">{head}<span lang="tr">{esc(line)}</span>'
+    if i18n.LANG != "tr":
+        tr_line = line_translation(line)
+        if tr_line:
+            out += f'<span class="ta-trans">{esc(tr_line)}</span>'
+        else:
+            out += f'<span class="ta-trans ta-orig">{esc(t("(original text, in Turkish)"))}</span>'
+    return out + f"</{tag}>"

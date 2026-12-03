@@ -337,8 +337,29 @@ def test_emergency_page_has_nearest_hospital_and_pharmacy_links():
 def test_sample_shows_english_translation():
     at = _new()
     at.selectbox(key="w_sample").set_value("Sample 1: Normal discharge summary").run()
-    assert any(e.label.startswith("English translation") for e in at.expander)
     assert "DISCHARGE SUMMARY" in _md(at)
+    assert at.text_area[0].label == "Discharge summary (original, in Turkish)"
+
+
+def test_samples_and_source_lines_are_translated_in_german():
+    at = _new("de")
+    at.selectbox(key="w_sample").set_value("Sample 1: Normal discharge summary").run()
+    assert "ENTLASSUNGSBERICHT" in _md(at)
+    at.button[0].click().run()
+    other = "".join(m.value for m in at.markdown if "ta-source" in m.value)
+    assert "Patientin: Ayşe Örnek, 64 Jahre" in other  # header line shown with its German version
+    _go(at, "ilaclar")
+    md = _md(at)
+    assert "Zeile im Bericht:" in md and "um 08:00 und 20:00 Uhr" in md
+    _go(at, "paylas")
+    assert "(bis " in at.code[0].value
+
+
+def test_turkish_interface_needs_no_sample_translation():
+    at = _new("tr")
+    at.selectbox(key="w_sample").set_value("Sample 1: Normal discharge summary").run()
+    assert "DISCHARGE SUMMARY" not in _md(at)
+    assert at.text_area[0].label == "Taburcu özeti"
 
 
 def test_share_page_questions_chart_qr():

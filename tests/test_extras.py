@@ -45,9 +45,12 @@ def test_nearby_links_only_search_maps_no_personal_data():
 
 def test_every_sample_has_an_english_translation():
     for f in (ROOT / "samples").glob("*.txt"):
-        en = ROOT / "samples" / "en" / f.name
-        assert en.exists(), f.name
-        assert en.read_text(encoding="utf-8").strip()
+        src = f.read_text(encoding="utf-8").splitlines()
+        for lang in ("en", "de"):
+            tr = ROOT / "samples" / lang / f.name
+            assert tr.exists(), (lang, f.name)
+            # line by line, so each original line can be shown with its translation
+            assert len(tr.read_text(encoding="utf-8").splitlines()) == len(src), (lang, f.name)
 
 
 def test_doctor_questions_cover_every_unclear_point():

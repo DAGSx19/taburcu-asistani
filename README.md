@@ -2,6 +2,25 @@
 
 A small competition prototype that turns a hospital discharge summary written by a doctor (in Turkish) into a simple medicine plan the patient can understand, plus a calendar file (.ics).
 
+## Screenshots
+
+A short demo (about 19 seconds): paste Sample 1 → Create plan → Today → tick one dose → My medicines. [Watch the demo GIF](docs/demo.gif)
+
+![Enter summary after Create plan with Sample 1](docs/screenshots/01_enter_summary.png)
+*Enter summary: Sample 1 loaded, "Create plan" pressed, 4 medicines found.*
+
+![Today page with the four compartments](docs/screenshots/02_today.png)
+*Today: the "Next medicine" box and the four compartments (morning, midday, evening, night).*
+
+![My medicines with the yellow unclear box, Sample 2](docs/screenshots/03_my_medicines.png)
+*My medicines with Sample 2: the yellow box lists medicines whose dose or time is not clear in the text.*
+
+![Reminders page with the confirmation checkbox](docs/screenshots/04_reminders.png)
+*Reminders: the calendar can be downloaded only after ticking "I have checked the information".*
+
+![Emergency page with red flags from Sample 3](docs/screenshots/05_emergency_redflag.png)
+*Emergency with Sample 3: warning signs found in the text and the 112 button.*
+
 > **This app is not medical advice. Make your decisions together with your doctor.**
 >
 > The interface is available in **English, Turkish and German** (⚙️ Settings → Language; "Automatic" follows the chosen country). The discharge summaries the app reads, and the sample texts, are in Turkish; the parsing rules are written for Turkish text. Each sample has an English translation under the text box.

@@ -35,7 +35,7 @@ The app is rule-based, on purpose. It uses no language model, no external API, n
 5. Clock times are only taken from what the text says: a written time, a single time of day, or an interval that divides 24 hours.
 6. Red flags are found with a keyword list that handles Turkish upper and lower case.
 
-Built with Python and Streamlit. There are 120 automated tests.
+Built with Python and Streamlit. There are 117 automated tests.
 
 ## Evaluation
 

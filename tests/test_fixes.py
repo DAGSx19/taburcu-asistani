@@ -99,3 +99,47 @@ def test_weekly_and_every_other_day_are_never_shown_as_daily():
                  "Kolşisin 0,5 mg gün aşırı", "Digoksin 0,25 mg hafta içi günde 1 kez"]:
         med = parse_line(line)
         assert med.frequency is None and med.time_hint is None and "frequency" in med.unclear_fields, line
+
+
+# Second round, after held-out v2.
+
+def test_different_amounts_at_different_times_leave_the_dose_unclear():
+    for line in ["Insuman Basal 24 ünite sabah, 12 ünite akşam", "Deltacortril 5 mg sabah 2 tablet akşam 1 tablet",
+                 "Prednol 32 mg sabah, 3 gün sonra 16 mg"]:
+        med = parse_line(line)
+        assert med.dose is None and "dose" in med.unclear_fields, line
+    assert parse_line("Bisoprolol 5 mg sabahları 1 tablet").dose == "5 mg, 1 tablet"
+
+
+def test_a_large_number_before_a_count_unit_is_not_a_dose():
+    med = parse_line("Kreon 25000 kapsül her yemekte 1 adet")
+    assert med.name == "Kreon" and med.dose is None
+
+
+def test_midday_half_tablet_is_not_a_second_medicine():
+    result = parse_discharge("Lasix 40 mg sabah 1 tablet, öğlen yarım tablet")
+    assert result.medications and result.medications[0].dose is None
+
+
+def test_meals_and_bedtime_are_not_counted_as_once_a_day():
+    med = parse_line("Gaviscon 1 ölçek yemeklerden sonra ve yatarken")
+    assert med.frequency is None and med.time_hint is None
+
+
+def test_every_day_one_tablet_and_symptom_conditions():
+    assert parse_line("Plavix 75 mg her gün 1 tablet, 12 ay").frequency == 1
+    assert parse_line("Ventolin 2 puf nefes darlığında").as_needed
+
+
+def test_medicine_line_mentioning_kontrol_is_still_a_medicine():
+    result = parse_discharge("Medrol 16 mg 1x1 sabah tok karnına, kontrolde azaltılacak\nKontrol: 15.12.2026")
+    assert [m.name for m in result.medications] == ["Medrol"] and result.control_text == "15.12.2026"
+
+
+def test_a_date_line_is_not_medicine_like():
+    assert parse_discharge("Taburculuk tarihi: 02.12.2026").other_lines
+
+
+def test_more_red_flag_phrasings():
+    assert "çarpıntı" in find_red_flags("Kalbiniz çok hızlı atarsa acile başvurunuz.")
+    assert "kanama" in find_red_flags("Ameliyat yerinden kan gelirse acile gelin.")

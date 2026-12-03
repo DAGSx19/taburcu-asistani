@@ -30,7 +30,7 @@ RED_FLAGS = [
     ("bayılma", r"bayıl"),
     ("yüksek ateş", r"yüksek\s+ateş|ateş\w*\s+" + _FEVER + r"(?!\d)|(?<!\d)" + _FEVER
      + r"\s*(°|derece)\s*(c\s+)?ateş"),
-    ("kanama", r"kanam"),
+    ("kanama", r"kanam|\bkan\s+gel"),
     ("kan kusma", r"kan\s+kus|kusmu\w*\s+kan\b"),
     ("kanlı balgam", r"kanlı\s+balgam"),
     ("siyah dışkı", r"siyah\s+(renkli\s+)?dışkı|dışkı\w*\s+(?:\w+\s+){0,3}siyah"),
@@ -38,7 +38,7 @@ RED_FLAGS = [
     ("felç", r"felç|felc"),
     ("konuşma bozukluğu", r"konuşma\s+bozuk|konuşmada\s+bozul"),
     ("güçsüzlük", r"güçsüz|kuvvet\s+kayb"),
-    ("çarpıntı", r"çarpıntı"),
+    ("çarpıntı", r"çarpıntı|kalb\w*\s+(?:\w+\s+){0,2}hızlı\s+at"),
     ("şiddetli karın ağrısı", r"şiddetli\s+karın\s+ağr"),
     ("idrarda kan", r"idrar\w*\s+kan\b|kanlı\s+idrar"),
     ("idrar yapamama", r"idrar\w*\s+yapama"),

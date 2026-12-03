@@ -26,13 +26,15 @@ X_RE = re.compile(r"(?<![\d.,])([1-6])\s*[x×]\s*(\d+(?:[.,]\d+)?|yarım)(?!\d)"
 FREQ_RE = re.compile(r"günde\s+(\d+|bir|iki|üç|dört|beş|altı)\s+(?:kez|kere|defa|sefer)")
 # "günde bir," / "günde tek doz" / "günde 1 tablet": once a day. Only for one; "günde 2 tablet"
 # could mean two at once, so it is not read as a frequency.
-ONCE_RE = re.compile(r"günde\s+(?:tek\s+(?:doz|sefer|kez)|(?:1|bir|tek)\s+(?:doz|tablet|tb|kapsül|adet)\b"
+ONCE_RE = re.compile(r"her\s+gün\s+(?:1|bir|tek)\s+(?:doz|tablet|tb|kapsül|adet)\b|günde\s+(?:tek\s+(?:doz|sefer|kez)|(?:1|bir|tek)\s+(?:doz|tablet|tb|kapsül|adet)\b"
                      r"|(?:1|bir|tek)(?=\s*[,.;]|\s*$))")
 INTERVAL_RE = re.compile(r"(\d+)\s*saatte\s+bir")
 AS_NEEDED_RE = re.compile(r"gerektiğinde|gerekirse|ihtiyaç\s+halinde|ihtiyaç\s+olursa|lüzum\s+halinde")
 # A condition on the medicine ("ağrı olursa", "ağrı olduğunda", "kabızlık olursa"): taken when
 # needed, even if a number of times a day is also written (that is then a maximum, not a schedule).
-CONDITION_RE = re.compile(r"\b(?:olursa|olduğunda|olunca)\b")
+CONDITION_RE = re.compile(r"\b(?:olursa|olduğunda|olunca)\b"
+                          # "nefes darlığında", "ağrıda", "ateşte": in case of a symptom
+                          r"|\b(?:ağrı|ateş|darlığ|öksürü|kabızlığ|bulantı|kusma)\w*[dt][ae]\b")
 # Schedules that are not "every day" (weekly, every other day, weekdays only, monthly). The app
 # has no daily plan for these, so the frequency is left unclear instead of shown as daily.
 NOT_DAILY_RE = re.compile(r"haftada|gün\s+aşırı|hafta\s+içi|hafta\s+sonu|ayda\s+(?:bir|\d)"
@@ -85,7 +87,8 @@ STOP_WORDS = {"günde", "kez", "kere", "defa", "saatte", "bir", "iki", "üç", "
 BETWEEN_DOSE_WORDS = STOP_WORDS | {"ya", "da", "veya", "sonra", "önce", "karnına", "yemekten",
                                    "yemekle", "yemek", "akşamları", "sabahları", "geceleri",
                                    "ardından", "artırılacak", "azaltılacak", "ise", "en", "fazla",
-                                   "birlikte", "boyunca", "süreyle", "ay", "kaşık", "ölçek"}
+                                   "birlikte", "boyunca", "süreyle", "ay", "kaşık", "ölçek",
+                                   "öğle", "öğlen", "öğleyin"}
 
 
 @dataclass
@@ -177,6 +180,10 @@ def _extract_frequency(med: Medication, low: str):
         signals.add(24 / interval if 24 % interval == 0 else ("interval", interval))
 
     slots = [name for name, rx in SLOT_PATTERNS if rx.search(low)]
+    # "yemeklerden sonra ve yatarken": "meals" gives no count, so the times of day can't be counted.
+    if not signals and slots and re.search(r"\byemekler", low):
+        med.unclear_fields.append("frequency")
+        return
     # "akşam yatarken" / "akşam yatmadan önce" is one time (bedtime), not evening + night.
     if "akşam" in slots and "gece" in slots and not re.search(r"\bgece", low):
         slots.remove("akşam")
@@ -267,7 +274,7 @@ def has_multiple_drugs(line: str) -> bool:
 
 MED_HINT_RE = re.compile(
     r"günde\s+\S+\s+(?:kez|kere|defa|sefer)|saatte\s+bir|gerektiğinde|ihtiyaç\s+halinde"
-    r"|aç\s+karn|tok\s+karn|yemekten|yemekle|\d\s*[x×]\s*\d|\b\d{1,2}[:.]\d{2}\b"
+    r"|aç\s+karn|tok\s+karn|yemekten|yemekle|\d\s*[x×]\s*\d|\b\d{1,2}[:.]\d{2}\b(?![./]\d)"
 )
 
 
@@ -302,10 +309,27 @@ def looks_like_medicine(line: str) -> bool:
     return len(words) <= 2 and not low.endswith((":", ".")) and not any(c.isdigit() for c in low)
 
 
+COUNT_UNITS = {"tablet", "tb", "kapsül", "kaşık", "ölçek", "damla", "puf", "ampul", "şase"}
+MAX_COUNT = 20
+
+
+def _different_amounts(doses) -> bool:
+    """True if the same unit comes with different amounts, e.g. "sabah 2 tablet, akşam 1 tablet"
+    or "24 ünite sabah, 12 ünite akşam". Listing them together would hide which goes when,
+    so the dose is left unclear. "5 mg, 1 tablet" (strength and count) is fine."""
+    seen = {}
+    for m in doses:
+        unit = "tablet" if m.group(2) == "tb" else m.group(2)
+        seen.setdefault(unit, set()).add(_to_number(m.group(1)))
+    return any(len(v) > 1 for v in seen.values())
+
+
 def parse_line(line: str) -> Medication | None:
     """Parse one line. Returns None if the line holds no medication."""
     low = tr_lower(line)
-    doses = list(DOSE_RE.finditer(low))
+    # "Kreon 25000 kapsül": a number this large before a count unit is a strength, not a count.
+    doses = [m for m in DOSE_RE.finditer(low)
+             if not (m.group(2) in COUNT_UNITS and (_to_number(m.group(1)) or 0) > MAX_COUNT)]
     x_match = X_RE.search(low)
     bare = BARE_UNIT_RE.search(low)
 
@@ -326,7 +350,7 @@ def parse_line(line: str) -> Medication | None:
     if med.name is None:
         med.unclear_fields.append("name")
 
-    if doses and not AMBIGUOUS_DOSE_RE.search(low):
+    if doses and not AMBIGUOUS_DOSE_RE.search(low) and not _different_amounts(doses):
         parts = []
         for m in doses:
             text = " ".join(line[m.start():m.end()].split())
@@ -374,7 +398,8 @@ def parse_discharge(text: str) -> ParseResult:
         if not line:
             continue
         low = tr_lower(line)
-        if "kontrol" in low:
+        # A medicine line that mentions "kontrolde azaltılacak" is still a medicine line.
+        if "kontrol" in low and not (DOSE_RE.search(low) or X_RE.search(low)):
             found_date, found_text = _control_from_line(low)
             if found_text is None:
                 result.unreadable_lines.append(UnreadableLine(line, REASON_CONTROL))

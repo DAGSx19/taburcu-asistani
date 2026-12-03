@@ -109,7 +109,7 @@ def pct(a, b):
     return round(100 * a / b, 1) if b else None
 
 
-SETS = ("heldout_v2", "heldout", "dev")
+SETS = ("heldout_v3", "heldout_v2", "heldout", "dev")
 
 
 def run(set_name="heldout_v2"):

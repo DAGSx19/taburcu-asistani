@@ -21,9 +21,9 @@ def test_eval_matches_baseline(set_name):
         assert result[key] == value, key
 
 
-# The sets the rules were developed on have no invented values. The frozen held-out set v2 does
-# (3 lines, see README): that is reported, not hidden, and checked by the baseline test above.
-@pytest.mark.parametrize("set_name", ["dev", "heldout"])
+# After the last round of fixes no set has an invented value. The first-run numbers on the
+# held-out sets (before fixes) are in README.md, Evaluation.
+@pytest.mark.parametrize("set_name", run_eval.SETS)
 def test_no_invented_values(set_name):
     result = run_eval.run(set_name)
     assert result["invented_value_rate_pct"] == 0.0

@@ -1,6 +1,6 @@
 # Devpost description (ready to paste)
 
-**Discharge Assistant (Taburcu Asistanı):** turns a Turkish hospital discharge summary into a medicine plan a patient can follow, and never guesses what the text does not say.
+**Discharge Assistant (Taburcu Asistanı):** turns a Turkish hospital discharge summary into a medicine plan a patient can follow, and flags what the text leaves unclear instead of guessing it.
 
 > This app is not medical advice. Make your decisions together with your doctor.
 
@@ -29,62 +29,63 @@ The app is rule-based, on purpose. It uses no language model, no external API, n
    - written clock times, duration, relation to food, and the follow-up date.
 
    The medicine name is the word before the dose.
-2. Missing or contradictory values are **never guessed**. They stay empty and are flagged.
+2. Missing or contradictory values are **not guessed**. They stay empty and are flagged. This includes lines that give different amounts at different times.
 3. A line that seems to hold two medicines is kept out of the plan.
 4. Every line ends up somewhere: in the plan, as "could not be read" with a reason, or as other text.
 5. Clock times are only taken from what the text says: a written time, a single time of day, or an interval that divides 24 hours.
 6. Red flags are found with a keyword list that handles Turkish upper and lower case. Clearly negated or past mentions, in a sentence that gives no instruction, are set aside.
 
-Built with Python and Streamlit. There are 134 automated tests.
+Built with Python and Streamlit. There are 151 automated tests.
 
 ## Evaluation
 
 **Metric.** We count errors that would put a wrong instruction into a patient's plan:
 
 - **unsafe medicine errors**: a wrong or invented value, per 100 medicine lines;
+- **invented values**;
 - **missed red flags**: per 100 texts that tell the patient to seek urgent care;
 - **false alarms**: per 100 texts that do not.
 
-**How we measured it.** We made up three sets (no real patients) and labelled them by hand from what each line says:
+**How we measured it.** We wrote four made-up sets (no real patients) and labelled them by hand: a development set and three held-out sets. Each held-out set was committed to the repository before the round of rule fixes it measures, and run on rules that had not seen it. Only after that were its errors used. `python eval/run_eval.py` reproduces every number, and a test fails if any of them changes.
 
-- a **development set**: 34 medicine lines and 32 red-flag sentences;
-- a **first held-out set**, used once and then turned into an error-analysis set;
-- a **held-out set v2**: 30 medicine lines (150 fields), 3 two-medicine lines, 5 other lines and 24 red-flag sentences. It was committed to the repository before any rule was changed, run once before and once after the fixes, and never used to change a rule.
+**Newest held-out set v3** (20 medicine lines, 16 red-flag sentences), measured before → after round 2. Round 2 was based on v2's errors, not v3's.
 
-`python eval/run_eval.py` reproduces every number, and a test fails if any of them changes.
+- **Unsafe medicine errors: 20.0 → 15.0 per 100 medicine lines.**
+- **Invented values: 3 → 1 of 29 empty fields.**
+- Field accuracy: 84% → 86%.
+- **Missed red flags: 62.5 → 50 per 100 texts with one.**
+- False alarms: 0 → 0.
 
-**Held-out v2, before → after our fixes:**
+Across all three held-out sets, on unseen text the rules misread **about 13–23 of every 100 medicine lines** and miss many red flags written in new words. This is the main limitation of a rule-based reader.
 
-- **Unsafe medicine errors: 23.3 → 13.3 per 100 medicine lines.**
-- Field accuracy: 80.0% → 90.7%.
-- **Missed red flags: 71.4 → 14.3 per 100 texts with one**, which is a sensitivity of 28.6% → 85.7%.
-- False alarms: 50 → 0 per 100 texts without one, which is a specificity of 50% → 100%.
-- **Invented values: 8.3% of empty fields, before and after** (3 of 36).
+**After the last round of fixes (optimistic).** On every set we have:
+
+- unsafe errors: 0;
+- invented values: 0;
+- field accuracy: 97–98%;
+- red-flag sensitivity: 100%;
+- specificity: 90–100%.
+
+These numbers are optimistic, because the rules were fixed on these exact errors.
 
 **What we fixed:**
 
-- food phrasings ("yemeklerden sonra", "kahvaltıdan önce");
+- food phrasings;
 - conditional "as needed" doses;
 - weekly schedules, which are now never shown as daily;
-- bedtime counted as one time;
+- **lines with different amounts at different times, which now leave the dose "not clear"** instead of listing the amounts together;
+- strengths mistaken for counts;
 - name, dose and cream lines;
 - "A / B" two-medicine lines;
 - red-flag synonyms;
-- conservative negation. A mention such as "göğüs ağrısı yoktu" is set aside only when its sentence gives no instruction. It is still listed under the warning box.
-
-**What remains:**
-
-- lines with different doses at different times are shown as one dose list;
-- a strength without a unit is taken as the dose;
-- some phrasings are missed: "her gün", "nefes darlığında", "kalbiniz çok hızlı atarsa".
-
-The 3 invented values show that "never guesses" holds on the sets we built the rules on, but not always on new phrasings. The source line next to every medicine, and the confirmation needed before the calendar download, are the safety net.
+- conservative negation. A mention such as "göğüs ağrısı yoktu" is set aside only if its sentence gives no instruction, and it is still listed under the warning box.
 
 **Limits.**
 
-- The data is synthetic and small: sensitivity 12 of 14 has a 95% interval of about 60–96%.
-- One author wrote all the sets, the labels and the fixes, with no second rater, and knew v2 while fixing the rules.
+- The data is synthetic and small: on v3, sensitivity 4 of 8 has a 95% interval of about 22–78%.
+- One author wrote all the sets, the labels and the fixes, with no second rater.
 - This is not clinical validation.
+- The demo video was recorded before these fixes, and its line "it never guesses" describes the design goal. The measured rate on unseen text is above.
 
 ## Who benefits, and who could be harmed
 
@@ -96,7 +97,7 @@ The 3 invented values show that "never guesses" holds on the sets we built the r
 
 **Who could be harmed, and the safeguards in the app.**
 
-- **A wrong dose or timing from a misread line** (13.3 per 100 medicine lines on held-out v2). The source line is shown next to every medicine. Unclear values are left empty and flagged. The calendar needs the user's confirmation.
+- **A wrong dose or timing from a misread line** (about 13–23 per 100 medicine lines on unseen text). The source line is shown next to every medicine. Unclear values are left empty and flagged. The calendar needs the user's confirmation.
 - **False reassurance when no red flag is found.** The app says that not finding one "is not a guarantee", and it always shows the emergency number.
 - **Needless worry from negated symptoms, or a real warning hidden by mistake.** Negation is conservative: a mention is only set aside when its sentence gives no instruction, and it is still listed with "if you have any of these now, call 112".
 - **People whose summary is not in Turkish.** They are excluded: the parsing rules only read Turkish.
@@ -114,9 +115,10 @@ The 3 invented values show that "never guesses" holds on the sets we built the r
 
 ## With another month
 
-- Fix the remaining v2 errors: doses per time of day, strengths without a unit, "her gün", "-de/-da" conditions.
-- Measure on a new held-out set written by someone else, with two raters.
-- Then evaluate on real summaries, with ethics approval and personal details removed, labelled by pharmacists.
+- A new held-out set with a pharmacist as the second rater, and measured agreement between the raters.
+- Many more red-flag phrasings.
+- Doses per time of day and weekly schedules.
+- Evaluation on real summaries, with ethics approval and personal details removed.
 - Usability tests with older patients and caregivers.
 
 ## Attribution and AI tools

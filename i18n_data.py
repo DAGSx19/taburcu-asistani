@@ -586,6 +586,7 @@ ENTRIES = [
     ("palpitations", "çarpıntı", "Herzrasen"),
     ("severe abdominal pain", "şiddetli karın ağrısı", "starke Bauchschmerzen"),
     ("blood in the urine", "idrarda kan", "Blut im Urin"),
+    ("blood in the stool", "dışkıda kan", "Blut im Stuhl"),
     ("unable to pass urine", "idrar yapamama", "kein Wasserlassen möglich"),
     ("swelling in a leg", "bacakta şişlik", "Schwellung an einem Bein"),
     ("drooping of the face", "yüzde kayma", "herabhängende Gesichtshälfte"),

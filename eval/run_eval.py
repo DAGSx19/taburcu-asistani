@@ -2,8 +2,9 @@
 
 Standard library only. Run from the project folder:
 
-    python eval/run_eval.py                    # held-out test set v2 (the headline numbers)
-    python eval/run_eval.py --set heldout      # first held-out set (now used for error analysis)
+    python eval/run_eval.py                    # held-out set v3 (the newest; first-run numbers are the headline)
+    python eval/run_eval.py --set heldout_v2   # held-out set v2
+    python eval/run_eval.py --set heldout      # first held-out set
     python eval/run_eval.py --set dev          # development set
     python eval/run_eval.py --set dev --json   # the same numbers as JSON
 
@@ -112,7 +113,7 @@ def pct(a, b):
 SETS = ("heldout_v3", "heldout_v2", "heldout", "dev")
 
 
-def run(set_name="heldout_v2"):
+def run(set_name="heldout_v3"):
     folder = HERE / set_name
     lines = json.loads((folder / "lines.json").read_text(encoding="utf-8"))["cases"]
     flags = json.loads((folder / "redflags.json").read_text(encoding="utf-8"))["cases"]
@@ -192,7 +193,7 @@ def report(res):
 
 
 if __name__ == "__main__":
-    name = sys.argv[sys.argv.index("--set") + 1] if "--set" in sys.argv else "heldout_v2"
+    name = sys.argv[sys.argv.index("--set") + 1] if "--set" in sys.argv else "heldout_v3"
     if name not in SETS:
         sys.exit(f"--set must be one of {SETS}")
     result = run(name)

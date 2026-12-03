@@ -13,6 +13,8 @@
 
 Spoken text is about 410 words in total, which fits 3 minutes at a normal pace.
 
+**Note on "never guesses".** This is the app's design rule. The evaluation (README, Evaluation) found that, on text the rules had not seen, a few values were still filled in: 1 of 29 empty fields on the newest held-out set. If a judge asks, say: "it is built not to guess, and when we measured on new text we found a few cases; we report them, and every medicine shows its source line so the patient can check."
+
 ---
 
 ## 0:00–0:20 The problem

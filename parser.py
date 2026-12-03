@@ -13,7 +13,7 @@ MAX_INPUT_CHARS = 20000
 
 NUM_WORDS = {"yarım": 0.5, "bir": 1, "iki": 2, "üç": 3, "dört": 4, "beş": 5, "altı": 6}
 _NUM = r"(?:\d+(?:[.,]\d+)?|\b(?:yarım|bir|iki|üç|dört)\b)"
-_UNIT = r"(?:mcg|µg|mg|ml|ünite|iu|tablet|tb|kapsül|kaşık|ölçek|damla|puf|ampul|şase|gram\b|gr\b|g\b)"
+_UNIT = r"(?:mcg|µg|mg|ml|ünite|iu|ıu|tablet|tb|kapsül|kaşık|ölçek|damla|puf|ampul|şase|gram\b|gr\b|g\b)"
 _LETTERS = r"[a-zçğıöşü]"
 
 # "500 mg", "1 tablet", "yarım tablet"; excludes lab units like "mg/dl".
@@ -34,7 +34,7 @@ AS_NEEDED_RE = re.compile(r"gerektiğinde|gerekirse|ihtiyaç\s+halinde|ihtiyaç\
 # needed, even if a number of times a day is also written (that is then a maximum, not a schedule).
 CONDITION_RE = re.compile(r"\b(?:olursa|olduğunda|olunca)\b"
                           # "nefes darlığında", "ağrıda", "ateşte": in case of a symptom
-                          r"|\b(?:ağrı|ateş|darlığ|öksürü|kabızlığ|bulantı|kusma)\w*[dt][ae]\b")
+                          r"|\b(?:ağrı|ateş|darlığ|öksürü|kabızlığ|bulantı|kusma)\w*[dt][ae]\b|\bhalinde\b")
 # Schedules that are not "every day" (weekly, every other day, weekdays only, monthly). The app
 # has no daily plan for these, so the frequency is left unclear instead of shown as daily.
 NOT_DAILY_RE = re.compile(r"haftada|gün\s+aşırı|hafta\s+içi|hafta\s+sonu|ayda\s+(?:bir|\d)"
@@ -50,13 +50,13 @@ FOOD_PATTERNS = [
     # "yemekten / yemeklerden / öğle yemeğinden sonra", "yemeklerin ardından"
     ("Yemekten sonra", re.compile(_MEAL + r"\s+(?:sonra|ardından)")),
     # "yemekle", "yemeklerle", "yemek ile", "kahvaltıda"; not "yemeklerden"
-    ("Yemekle birlikte", re.compile(r"\byemekle(?:rle)?\b|\byemeklerle\b|\byemek\s+ile\b|\bkahvaltıda\b")),
+    ("Yemekle birlikte", re.compile(r"\byemekle(?:rle)?\b|\byemeklerle\b|\byemek\s+ile\b|\bkahvaltıda\b|\byeme[kğ]\w*(?:yle|yla)\b")),
     ("Tok karnına", re.compile(r"\btok\b")),
     ("Aç karnına", re.compile(r"\baç\b")),
 ]
 
 SLOT_PATTERNS = [
-    ("sabah", re.compile(r"\bsabah")),
+    ("sabah", re.compile(r"\bsabah|\bkahvaltı")),
     ("öğle", re.compile(r"\böğle")),
     ("akşam", re.compile(r"\bakşam")),
     ("gece", re.compile(r"\bgece|yatmadan\s+önce|yatarken")),
@@ -74,7 +74,7 @@ _WORD_RE = re.compile(r"[A-Za-zÇĞİÖŞÜçğıöşü][\wÇĞİÖŞÜçğıö�
 # Dosage-form words skipped when looking for the drug name.
 FORM_WORDS = {"tablet", "tb", "film", "kapsül", "inhaler", "şurup", "sprey", "ampul",
               "krem", "damla", "efervesan", "flakon", "draje", "nebül", "süspansiyon", "jel",
-              "pomad", "merhem", "fitil", "şase", "saşe", "diskus"}
+              "pomad", "merhem", "fitil", "şase", "saşe", "diskus", "bant", "flaster"}
 # Unit and route words skipped too, so "Augmentin BID 1 g" gives "Augmentin", not "g".
 SKIP_NAME_WORDS = FORM_WORDS | {"g", "gr", "gram", "mg", "mcg", "ml", "iu", "im", "iv", "sc", "po", "bid"}
 # Forms used without an amount ("Fucidin krem günde 2 kez"): the form word marks the medicine.
@@ -88,7 +88,7 @@ BETWEEN_DOSE_WORDS = STOP_WORDS | {"ya", "da", "veya", "sonra", "önce", "karnı
                                    "yemekle", "yemek", "akşamları", "sabahları", "geceleri",
                                    "ardından", "artırılacak", "azaltılacak", "ise", "en", "fazla",
                                    "birlikte", "boyunca", "süreyle", "ay", "kaşık", "ölçek",
-                                   "öğle", "öğlen", "öğleyin"}
+                                   "öğle", "öğlen", "öğleyin", "yatmadan", "yatarken"}
 
 
 @dataclass
@@ -224,6 +224,10 @@ def _extract_explicit_times(med: Medication, low: str):
 
 
 def _extract_duration(med: Medication, low: str):
+    # "40 mg, 5 gün sonra 20 mg, 5 gün": the dose changes part way, so no single duration is given.
+    if re.search(r"\d+\s*(?:gün|hafta|ay)\s+sonra", low):
+        med.unclear_fields.append("duration")
+        return
     m = DURATION_RE.search(low)
     if m:
         n, unit = int(m.group(1)), m.group(2)

@@ -143,3 +143,37 @@ def test_a_date_line_is_not_medicine_like():
 def test_more_red_flag_phrasings():
     assert "çarpıntı" in find_red_flags("Kalbiniz çok hızlı atarsa acile başvurunuz.")
     assert "kanama" in find_red_flags("Ameliyat yerinden kan gelirse acile gelin.")
+
+
+# Third round, after held-out v3 (so v3's after-fix numbers are optimistic too).
+
+def test_iu_unit_with_turkish_lowercase():
+    assert parse_line("Vitamin D3 50000 IU haftada bir, 8 hafta").dose == "50000 IU"
+
+
+def test_patch_and_bedtime_words():
+    assert parse_line("Nitroderm bant 5 mg günde 1 kez sabah takılır").name == "Nitroderm"
+    assert parse_discharge("Atarax 25 mg gece yatmadan 1 tablet, 10 gün").medications
+
+
+def test_breakfast_and_dinner_is_twice_a_day_with_food():
+    med = parse_line("Metformin 500 mg kahvaltı ve akşam yemeğiyle")
+    assert med.frequency == 2 and med.food == "Yemekle birlikte"
+
+
+def test_step_change_leaves_duration_unclear():
+    med = parse_line("Prednizolon 40 mg sabah, 5 gün sonra 20 mg sabah, 5 gün")
+    assert med.duration_days is None and med.dose is None
+
+
+def test_in_case_of_symptom():
+    assert parse_line("Dramamine 50 mg bulantı halinde").as_needed
+
+
+def test_third_round_red_flags():
+    for text, label in {"Nefes nefese kalırsanız acile başvurun.": "nefes darlığı",
+                        "Konuşamaz hale gelirseniz 112 aranmalı.": "konuşma bozukluğu",
+                        "Sol kolunuzda uyuşma olursa 112'yi arayın.": "güçsüzlük",
+                        "Göğüste baskı olursa 112'yi arayın.": "göğüs sıkışması",
+                        "Dışkıda kan görürseniz acile başvurun.": "dışkıda kan"}.items():
+        assert label in find_red_flags(text), text

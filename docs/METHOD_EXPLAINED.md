@@ -32,6 +32,9 @@ Taburcu özetini satır satır okur. Her satırda ilaç adı, doz, sıklık, sü
   - **Yemek kalıpları**: "yemeklerden sonra/önce", "öğle yemeğinden sonra", "yemeklerin ardından", "kahvaltıdan yarım saat önce" ve "kahvaltıda" okunur.
   - **Gece yatarken**: "akşam yatarken" tek seferdir.
   - **İsim**: "1 g" ve "nebül" gibi birim ve form kelimeleri atlanır. Krem ve jel gibi miktarı yazılmayan ilaçlar da okunur; dozları "net değil" olur.
+  - **`_different_amounts(doses)`**: Aynı birim farklı miktarlarla geçiyorsa doz "net değil" olur. Örnekler: "sabah 2 tablet, akşam 1 tablet" ve "24 ünite sabah, 12 ünite akşam". Böylece hangi dozun ne zaman alınacağı karışmaz. "5 mg, 1 tablet" gibi güç ve adet birlikte yazılırsa sorun yok.
+  - **`COUNT_UNITS` ve `MAX_COUNT`**: "Kreon 25000 kapsül" gibi bir adet biriminin önündeki 20'den büyük sayı dozun gücüdür, adet değildir. Doz olarak alınmaz.
+  - **Süre**: "5 gün sonra 20 mg" gibi doz yolda değişiyorsa süre "net değil" olur.
 - **`looks_like_medicine(line)`**: Okunamayan bir satırın yine de ilaçla ilgili olup olmadığına bakar. Öyleyse kullanıcıya "bu satır okunamadı" diye gösterilir.
 - **`DOSE_RE`, `X_RE`, `FREQ_RE`...**: Bu kalıpları bulan düzenli ifadeler. `mg/dl` gibi laboratuvar birimlerini doz saymaz.
 
@@ -49,7 +52,7 @@ Taburcu özetini satır satır okur. Her satırda ilaç adı, doz, sıklık, sü
 
 ## redflags.py: acil uyarı işaretleri
 
-- **`find_red_flags(text)`**: Metinde 24 uyarı ifadesini arar. Örnekler: "göğüs ağrısı", "nefes darlığı", "bayılma", "kanama", "idrarda kan", "bacakta şişlik", "yüzde kayma". Kelime köklerini ve ekleri kullandığı için "göğsünüzde sıkışma" ve "nefesiniz daralırsa" da bulunur.
+- **`find_red_flags(text)`**: Metinde 25 uyarı ifadesini arar. Örnekler: "göğüs ağrısı", "nefes darlığı", "bayılma", "kanama", "idrarda kan", "bacakta şişlik", "yüzde kayma". Kelime köklerini ve ekleri kullandığı için "göğsünüzde sıkışma" ve "nefesiniz daralırsa" da bulunur.
 - **`red_flag_mentions(text)`**: İki liste döner: bulunan uyarılar ve "kenara ayrılanlar". Kenara ayrılanlar, sadece olmadığı ya da geçmişte kaldığı söylenenlerdir.
 - **`_is_negated(sentence)`**: Temkinli olumsuzluk kuralı. Bir cümle iki koşul birlikte sağlanırsa kenara ayrılır:
   1. cümlede "yok", "yoktu", "olmadı", "saptanmadı", "geriledi", "başvuran" veya "öyküsü" gibi bir işaret var;
@@ -93,21 +96,23 @@ Taburcu özetini satır satır okur. Her satırda ilaç adı, doz, sıklık, sü
   - **atlandı**: metinde var ama "net değil" dendi, bu güvenli bir hata;
   - **yanlış**: metindekinden farklı bir değer;
   - **uyduruldu**: metinde yok ama doldurulmuş.
-- **3 set var:**
+- **4 set var:**
   - **dev**: geliştirirken yazıldı.
-  - **heldout (v1)**: ilk ölçüm için ayrılmıştı. Hatalarına bakıp kuralları düzelttik, artık "hata analizi seti".
-  - **heldout_v2**: kurallar değişmeden **önce** yazıldı ve GitHub'a kaydedildi (commit e7e9901). Bir kez düzeltmeden önce, bir kez sonra çalıştırıldı. Bu set için kural değiştirilmedi.
-- **Ana sayılar (held-out v2, önce → sonra):**
-  - 100 ilaç satırında güvensiz hata: 23,3 → 13,3
-  - alan doğruluğu: %80 → %90,7
-  - kaçırılan acil işaret (işaret içeren her 100 metinde): 71,4 → 14,3
-  - yanlış alarm: 50 → 0
-  - uydurulan değer: %8,3 → %8,3 (36 boş alanın 3'ü)
+  - **heldout (v1)**, **heldout_v2** ve **heldout_v3**: Her biri, ölçtüğü düzeltme turundan **önce** yazıldı ve GitHub'a kaydedildi (v2: commit e7e9901, v3: commit 700c75a). Sonra kurallar o seti görmeden çalıştırıldı. Hatalarına ancak ondan sonra baktık; bu yüzden bir kez kullanılan set artık "görülmüş" sayılır.
+- **Ana sayılar (en yeni set v3, 2. tur düzeltmelerden önce → sonra; 2. tur v3'e bakılmadan yapıldı):**
+  - 100 ilaç satırında güvensiz hata: 20 → 15
+  - uydurulan değer: 29 boş alanın 3'ü → 1'i
+  - alan doğruluğu: %84 → %86
+  - kaçırılan acil işaret (işaret içeren her 100 metinde): 62,5 → 50
+  - yanlış alarm: 0
+- **Son düzeltmelerden sonra** tüm setlerde güvensiz hata 0, uydurulan değer 0 ve duyarlılık %100. Ama bu **iyimser**, çünkü kurallar tam bu hatalara bakılarak düzeltildi.
+- **Dürüst özet:** Görmediği yeni yazım biçimlerinde uygulama 100 ilaç satırının yaklaşık 13–23'ünü yanlış okuyor ve yeni kelimelerle yazılan acil işaretlerin yaklaşık yarısını kaçırıyor.
 
 ## Jüri sorarsa: kısa cevaplar
 
-- **"Neden yapay zekâ modeli değil de kurallar?"** Kurallar şeffaf, her kararın sebebi gösterilebilir ve internet gerekmez. Geliştirdiğimiz setlerde uydurulan değer 0. Yeni yazım biçimlerinde (v2) 36 boş alanın 3'ü dolduruldu. Bunu saklamadık; README'de yazıyor.
-- **"Neden ikinci bir held-out set?"** İlk held-out setin hatalarına bakıp kural düzelttik, bu yüzden o artık tarafsız değildi. Yeni seti düzeltmelerden önce yazıp kaydettik. Commit tarihi bunu gösteriyor.
+- **"Neden yapay zekâ modeli değil de kurallar?"** Kurallar şeffaf, her kararın sebebi gösterilebilir ve internet gerekmez. Bedeli şu: yeni yazım biçimlerinde hata yapıyor. Bunu ölçtük ve README'de yazdık.
+- **"Videoda 'asla tahmin etmez' diyorsunuz, doğru mu?"** Bu bir tasarım kuralı. Ölçünce görmediği metinde birkaç değerin yine doldurulduğunu bulduk (en yeni sette 29 boş alanın 1'i). Bunları raporladık ve düzelttik. Her ilacın yanında kaynak satır gösteriliyor, hasta kontrol edebiliyor.
+- **"Neden üç held-out set?"** Bir setin hatalarına bakıp kural düzeltince o set artık tarafsız değildir. Her yeni seti, düzeltmelerden önce yazıp kaydettik. Commit tarihleri bunu gösteriyor.
 - **"Olumsuzluğu nasıl yakalıyorsunuz?"** Aynı cümlede "yok" veya "olmadı" gibi bir işaret olmalı ve talimat olmamalı. "Göğüs ağrısı yoksa bile nefes darlığı olursa acile gelin" cümlesinde talimat olduğu için uyarı kalır. Bilerek temkinli: gerçek bir uyarıyı gizlemek, fazladan bir uyarıdan daha kötü.
-- **"En büyük zayıflık ne?"** Sabah ve akşam farklı doz yazan satırlar ("24 ünite sabah, 12 ünite akşam") hangi dozun ne zaman alınacağını ayırmadan tek liste olarak gösteriliyor. Ayrıca "kalbiniz çok hızlı atarsa" gibi listede olmayan ifadeler kaçabiliyor.
+- **"En büyük zayıflık ne?"** Yeni kelimelerle yazılan acil işaretler. En yeni sette sekiz işaretin dördü kaçtı. Kural tabanlı bir sistem, listesinde olmayanı bulamaz. Bu yüzden acil numarası her sayfada, her zaman gösteriliyor.
 - **"Hasta verisi nerede saklanıyor?"** Hiçbir yerde. Metin sadece açık tarayıcı oturumunda duruyor.

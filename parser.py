@@ -13,24 +13,42 @@ MAX_INPUT_CHARS = 20000
 
 NUM_WORDS = {"yarım": 0.5, "bir": 1, "iki": 2, "üç": 3, "dört": 4, "beş": 5, "altı": 6}
 _NUM = r"(?:\d+(?:[.,]\d+)?|\b(?:yarım|bir|iki|üç|dört)\b)"
-_UNIT = r"(?:mcg|µg|mg|ml|ünite|iu|tablet|tb|kapsül|kaşık|ölçek|damla|puf|ampul|şase)"
+_UNIT = r"(?:mcg|µg|mg|ml|ünite|iu|tablet|tb|kapsül|kaşık|ölçek|damla|puf|ampul|şase|gram\b|gr\b|g\b)"
 _LETTERS = r"[a-zçğıöşü]"
 
 # "500 mg", "1 tablet", "yarım tablet"; excludes lab units like "mg/dl".
 DOSE_RE = re.compile(rf"(?<![\d.,])({_NUM})\s*({_UNIT}){_LETTERS}*(?!\s*/)")
+# For finding two medicines in one line: a dose followed by " / " counts ("Diovan 160 mg / Concor 5 mg"),
+# a lab unit such as "mg/dl" does not.
+MULTI_DOSE_RE = re.compile(rf"(?<![\d.,])({_NUM})\s*({_UNIT}){_LETTERS}*(?!/)")
 BARE_UNIT_RE = re.compile(r"\b(tablet|kapsül|puf|damla|ölçek)")
 X_RE = re.compile(r"(?<![\d.,])([1-6])\s*[x×]\s*(\d+(?:[.,]\d+)?|yarım)(?!\d)")
 FREQ_RE = re.compile(r"günde\s+(\d+|bir|iki|üç|dört|beş|altı)\s+(?:kez|kere|defa|sefer)")
+# "günde bir," / "günde tek doz" / "günde 1 tablet": once a day. Only for one; "günde 2 tablet"
+# could mean two at once, so it is not read as a frequency.
+ONCE_RE = re.compile(r"günde\s+(?:tek\s+(?:doz|sefer|kez)|(?:1|bir|tek)\s+(?:doz|tablet|tb|kapsül|adet)\b"
+                     r"|(?:1|bir|tek)(?=\s*[,.;]|\s*$))")
 INTERVAL_RE = re.compile(r"(\d+)\s*saatte\s+bir")
-AS_NEEDED_RE = re.compile(r"gerektiğinde|ihtiyaç\s+halinde|ihtiyaç\s+olursa|lüzum\s+halinde")
+AS_NEEDED_RE = re.compile(r"gerektiğinde|gerekirse|ihtiyaç\s+halinde|ihtiyaç\s+olursa|lüzum\s+halinde")
+# A condition on the medicine ("ağrı olursa", "ağrı olduğunda", "kabızlık olursa"): taken when
+# needed, even if a number of times a day is also written (that is then a maximum, not a schedule).
+CONDITION_RE = re.compile(r"\b(?:olursa|olduğunda|olunca)\b")
+# Schedules that are not "every day" (weekly, every other day, weekdays only, monthly). The app
+# has no daily plan for these, so the frequency is left unclear instead of shown as daily.
+NOT_DAILY_RE = re.compile(r"haftada|gün\s+aşırı|hafta\s+içi|hafta\s+sonu|ayda\s+(?:bir|\d)"
+                          r"|\bher\s+(?:pazartesi|salı|çarşamba|perşembe|cuma|cumartesi|pazar)\b")
 DURATION_RE = re.compile(r"(\d+)\s*(gün|hafta|ay)(?!d[ae])")
 CONTINUOUS_RE = re.compile(r"sürekli|devamlı|ömür\s+boyu|kesilmeyecek")
 AMBIGUOUS_DOSE_RE = re.compile(r"\bya\s+da\b|\bveya\b|\d\s*-\s*\d|\?")
 
+_MEAL = r"(?:yeme[kğ]\w*|kahvaltı\w*)"
 FOOD_PATTERNS = [
-    ("Yemekten önce", re.compile(r"yemekten\s+önce")),
-    ("Yemekten sonra", re.compile(r"yemekten\s+sonra")),
-    ("Yemekle birlikte", re.compile(r"yemekle|yemek\s+ile")),
+    # "yemekten / yemeklerden / kahvaltıdan (yarım saat) önce"
+    ("Yemekten önce", re.compile(_MEAL + r"\s+(?:\S+\s+){0,2}?önce")),
+    # "yemekten / yemeklerden / öğle yemeğinden sonra", "yemeklerin ardından"
+    ("Yemekten sonra", re.compile(_MEAL + r"\s+(?:sonra|ardından)")),
+    # "yemekle", "yemeklerle", "yemek ile", "kahvaltıda"; not "yemeklerden"
+    ("Yemekle birlikte", re.compile(r"\byemekle(?:rle)?\b|\byemeklerle\b|\byemek\s+ile\b|\bkahvaltıda\b")),
     ("Tok karnına", re.compile(r"\btok\b")),
     ("Aç karnına", re.compile(r"\baç\b")),
 ]
@@ -53,7 +71,12 @@ RELATIVE_RE = re.compile(r"(\d+)\s*(gün|hafta|ay)\s+sonra")
 _WORD_RE = re.compile(r"[A-Za-zÇĞİÖŞÜçğıöşü][\wÇĞİÖŞÜçğıöşü\-]*")
 # Dosage-form words skipped when looking for the drug name.
 FORM_WORDS = {"tablet", "tb", "film", "kapsül", "inhaler", "şurup", "sprey", "ampul",
-              "krem", "damla", "efervesan", "flakon", "draje"}
+              "krem", "damla", "efervesan", "flakon", "draje", "nebül", "süspansiyon", "jel",
+              "pomad", "merhem", "fitil", "şase", "saşe", "diskus"}
+# Unit and route words skipped too, so "Augmentin BID 1 g" gives "Augmentin", not "g".
+SKIP_NAME_WORDS = FORM_WORDS | {"g", "gr", "gram", "mg", "mcg", "ml", "iu", "im", "iv", "sc", "po", "bid"}
+# Forms used without an amount ("Fucidin krem günde 2 kez"): the form word marks the medicine.
+NO_AMOUNT_FORMS_RE = re.compile(r"\b(?:krem|jel|pomad|merhem)\b")
 # Words that can't be a drug name: name is left unclear instead.
 STOP_WORDS = {"günde", "kez", "kere", "defa", "saatte", "bir", "iki", "üç", "sabah",
               "öğle", "akşam", "gece", "tok", "aç", "ve", "ile", "her", "ilaç", "doz",
@@ -121,7 +144,7 @@ def _extract_name(line: str, low: str, anchor: int):
     words = list(_WORD_RE.finditer(low[:anchor]))
     for w in reversed(words):
         word = w.group(0)
-        if word in FORM_WORDS:
+        if word in SKIP_NAME_WORDS or word.replace("ı", "i") in SKIP_NAME_WORDS:  # "BID" -> "bıd"
             continue
         if word in STOP_WORDS:
             return None
@@ -131,9 +154,17 @@ def _extract_name(line: str, low: str, anchor: int):
 
 def _extract_frequency(med: Medication, low: str):
     signals = set()
+    if AS_NEEDED_RE.search(low) or CONDITION_RE.search(low):
+        med.as_needed = True  # a written "günde X kez" is then a maximum, not a schedule
+        return
+    if NOT_DAILY_RE.search(low):
+        med.unclear_fields.append("frequency")
+        return
     m = FREQ_RE.search(low)
     if m:
         signals.add(int(_to_number(m.group(1))))
+    elif ONCE_RE.search(low):
+        signals.add(1)
     m = X_RE.search(low)
     if m:
         signals.add(int(m.group(1)))
@@ -146,6 +177,9 @@ def _extract_frequency(med: Medication, low: str):
         signals.add(24 / interval if 24 % interval == 0 else ("interval", interval))
 
     slots = [name for name, rx in SLOT_PATTERNS if rx.search(low)]
+    # "akşam yatarken" / "akşam yatmadan önce" is one time (bedtime), not evening + night.
+    if "akşam" in slots and "gece" in slots and not re.search(r"\bgece", low):
+        slots.remove("akşam")
 
     if len(signals) > 1:
         med.unclear_fields.append("frequency")  # contradictory signals: don't guess
@@ -162,9 +196,6 @@ def _extract_frequency(med: Medication, low: str):
         med.frequency = freq
     elif slots:
         med.frequency = len(slots)
-    elif AS_NEEDED_RE.search(low):
-        med.as_needed = True
-        return
     else:
         med.unclear_fields.append("frequency")
         return
@@ -221,7 +252,7 @@ def _extract_food(med: Medication, low: str):
 def has_multiple_drugs(line: str) -> bool:
     """True if a second drug name seems to start before a later dose expression."""
     low = tr_lower(line)
-    spans = sorted([(m.start(), m.end()) for m in DOSE_RE.finditer(low)]
+    spans = sorted([(m.start(), m.end()) for m in MULTI_DOSE_RE.finditer(low)]
                    + [(m.start(), m.end()) for m in X_RE.finditer(low)])
     prev_end = None
     for start, end in spans:
@@ -283,6 +314,10 @@ def parse_line(line: str) -> Medication | None:
         anchors.append(x_match.start())
     if not anchors and bare:
         anchors.append(bare.start())
+    if not anchors:
+        form = NO_AMOUNT_FORMS_RE.search(low)
+        if form and (FREQ_RE.search(low) or X_RE.search(low)):
+            anchors.append(form.start())
     if not anchors:
         return None
 

@@ -441,6 +441,16 @@ def sos_box(red_flags):
     )
 
 
+def set_aside_note(plan):
+    """Warning signs the summary mentions only as absent or in the past ("göğüs ağrısı yoktu")."""
+    from redflags import display_label
+    names = (plan or {}).get("red_flags_set_aside") or []
+    if names:
+        st.caption(t(f"Mentioned in your summary only as absent or in the past, so not shown as a warning: "
+                     f"{', '.join(display_label(n) for n in names)}. "
+                     f"If you have any of these now, call {country().emergency}."))
+
+
 def plan_rows():
     """One row per medicine for the chart, QR and read-aloud (effective times after edits)."""
     from schedule import SLOTS, course_info, slot_for_time

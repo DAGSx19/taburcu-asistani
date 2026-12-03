@@ -47,6 +47,7 @@ else:
     st.write(t("When you enter your discharge summary, any listed warning-sign words it mentions will be shown here."))
     st.markdown(t(f'<div class="ta-sos" role="alert"><strong>🚨 {ui.esc(always_call(country.emergency))}</strong></div>'),
                 unsafe_allow_html=True)
+ui.set_aside_note(plan)
 st.write(t(""))
 st.link_button(t(f"📞 Call {country.emergency}"), f"tel:{country.emergency}", type="primary")
 extra = f" Other emergency numbers in {country.name}: {country.also}." if country.also else ""

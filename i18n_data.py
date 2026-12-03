@@ -584,6 +584,15 @@ ENTRIES = [
     ("speech difficulty", "konuşma bozukluğu", "Sprachstörung"),
     ("weakness", "güçsüzlük", "Schwäche"),
     ("palpitations", "çarpıntı", "Herzrasen"),
+    ("severe abdominal pain", "şiddetli karın ağrısı", "starke Bauchschmerzen"),
+    ("blood in the urine", "idrarda kan", "Blut im Urin"),
+    ("unable to pass urine", "idrar yapamama", "kein Wasserlassen möglich"),
+    ("swelling in a leg", "bacakta şişlik", "Schwellung an einem Bein"),
+    ("drooping of the face", "yüzde kayma", "herabhängende Gesichtshälfte"),
+    ("loss of vision", "görme kaybı", "Sehverlust"),
+    ("Mentioned in your summary only as absent or in the past, so not shown as a warning: {}. If you have any of these now, call {}.",
+     "Özetinizde yalnızca olmadığı ya da geçmişte kaldığı söylenen, bu yüzden uyarı olarak gösterilmeyenler: {0}. Bunlardan biri şimdi varsa {1} numarasını arayın.",
+     "In Ihrem Bericht nur als nicht vorhanden oder früher erwähnt, daher nicht als Warnzeichen gezeigt: {0}. Wenn Sie eines davon jetzt haben, rufen Sie {1} an."),
 
     # --- countries ---------------------------------------------------------------------
     ("Türkiye", "Türkiye", "Türkei"),

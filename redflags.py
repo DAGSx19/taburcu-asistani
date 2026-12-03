@@ -20,28 +20,70 @@ def tr_lower(text: str) -> str:
 # (display label, regex on lowercased text). Stems catch Turkish suffixes.
 _FEVER = r"(3[89]|4[0-2])([.,]\d)?"
 RED_FLAGS = [
-    ("nefes darlığı", r"nefes\s+darl"),
+    ("nefes darlığı", r"nefes\s+darl|nefes\w*\s+daral"),
     ("nefes alamama", r"nefes\s+alama"),
-    ("nefes almakta zorluk", r"nefes\s+almakta\s+zor"),
+    ("nefes almakta zorluk", r"nefes\s+al\w*\s+(?:zor|güçl)"),
     ("göğüs ağrısı", r"göğ(üs|s\w*)\s+ağr"),
     ("göğüs sıkışması", r"göğ(üs|s\w*)\s+sıkış"),
     ("bilinç kaybı", r"bilinç\s+kayb|bilincini\s+kayb"),
-    ("bilinç bulanıklığı", r"bilinç\s+bulanık|bilinci\s+bulan"),
+    ("bilinç bulanıklığı", r"bilinç\s+bulanık|bilinc\w*\s+bulan"),
     ("bayılma", r"bayıl"),
     ("yüksek ateş", r"yüksek\s+ateş|ateş\w*\s+" + _FEVER + r"(?!\d)|(?<!\d)" + _FEVER
      + r"\s*(°|derece)\s*(c\s+)?ateş"),
     ("kanama", r"kanam"),
-    ("kan kusma", r"kan\s+kus"),
+    ("kan kusma", r"kan\s+kus|kusmu\w*\s+kan\b"),
     ("kanlı balgam", r"kanlı\s+balgam"),
-    ("siyah dışkı", r"siyah\s+(renkli\s+)?dışkı"),
+    ("siyah dışkı", r"siyah\s+(renkli\s+)?dışkı|dışkı\w*\s+(?:\w+\s+){0,3}siyah"),
     ("şiddetli baş ağrısı", r"şiddetli\s+baş\s+ağr"),
     ("felç", r"felç|felc"),
     ("konuşma bozukluğu", r"konuşma\s+bozuk|konuşmada\s+bozul"),
-    ("güçsüzlük", r"güçsüz"),
+    ("güçsüzlük", r"güçsüz|kuvvet\s+kayb"),
     ("çarpıntı", r"çarpıntı"),
+    ("şiddetli karın ağrısı", r"şiddetli\s+karın\s+ağr"),
+    ("idrarda kan", r"idrar\w*\s+kan\b|kanlı\s+idrar"),
+    ("idrar yapamama", r"idrar\w*\s+yapama"),
+    ("bacakta şişlik", r"bacağ\w*\s+(?:\w+\s+){0,2}şiş|bacak\w*\s+(?:\w+\s+){0,2}şiş"),
+    ("yüzde kayma", r"(?:yüz|ağz)\w*\s+(?:\w+\s+)?kay(?:ma|dı|ar)"),
+    ("görme kaybı", r"görme\s+kayb"),
 ]
 
 _COMPILED = [(label, re.compile(pattern)) for label, pattern in RED_FLAGS]
+
+# Negation, kept conservative. A mention is only set aside when its own sentence says the
+# symptom is absent, gone or in the past (e.g. "göğüs ağrısı yoktu", "kanama saptanmadı",
+# "nefes darlığı geriledi", "çarpıntı şikayeti ile başvuran") AND that sentence gives no
+# instruction ("acile başvurun", "112", "olursa"...). If in doubt, the warning stays: missing a
+# real warning sign is worse than an extra one.
+_SENTENCE_RE = re.compile(r"[^.;!?\n]+")
+_NEGATION_RE = re.compile(
+    r"\b(?:yok|yoktu|yoktur|olmadı|olmayan|olmamış|olmamıştır|saptanmadı|gözlenmedi|görülmedi"
+    r"|izlenmedi|rastlanmadı|geçirmedi|yaşamadı|etmiyor|etmedi|tariflemiyor|tariflemedi|mevcut\s+değil"
+    r"|geriledi|azaldı|düzeldi|kalmadı|başvuran|başvurdu|tarifleyen|öyküsü|nedeniyle)\b")
+_ACTION_RE = re.compile(
+    r"acil|112|başvur(?:un|unuz)\b|gel(?:in|iniz)\b|ara(?:yın|yınız|sın)\b|hemen|beklemeden|vakit\s+kaybetmeden"
+    r"|olursa|olduğunda|halinde|\w+(?:sa|se)(?:nız|niz|nuz|nüz)?\b")
+
+
+def _is_negated(sentence: str) -> bool:
+    return bool(_NEGATION_RE.search(sentence)) and not _ACTION_RE.search(sentence)
+
+
+def red_flag_mentions(text: str) -> tuple[list[str], list[str]]:
+    """(found, set_aside): warning signs found, and those mentioned only as absent or past.
+
+    A label is "found" if at least one mention of it is not negated; it is "set aside" only
+    if every mention of it is negated. Both lists keep the fixed order of RED_FLAGS.
+    """
+    if not text:
+        return [], []
+    found, negated = set(), set()
+    for m in _SENTENCE_RE.finditer(tr_lower(text)):
+        sentence = m.group(0)
+        for label, rx in _COMPILED:
+            if rx.search(sentence):
+                (negated if _is_negated(sentence) else found).add(label)
+    order = [label for label, _ in RED_FLAGS]
+    return ([x for x in order if x in found], [x for x in order if x in negated and x not in found])
 
 def emergency_message(number: str = "112") -> str:
     return (f"If you have any of these symptoms, call {number} immediately "
@@ -70,6 +112,12 @@ LABELS_EN = {
     "konuşma bozukluğu": "speech difficulty",
     "güçsüzlük": "weakness",
     "çarpıntı": "palpitations",
+    "şiddetli karın ağrısı": "severe abdominal pain",
+    "idrarda kan": "blood in the urine",
+    "idrar yapamama": "unable to pass urine",
+    "bacakta şişlik": "swelling in a leg",
+    "yüzde kayma": "drooping of the face",
+    "görme kaybı": "loss of vision",
 }
 
 
@@ -82,8 +130,6 @@ def display_label(label: str) -> str:
 
 
 def find_red_flags(text: str) -> list[str]:
-    """Return red-flag labels found in text, in a fixed order, without duplicates."""
-    if not text:
-        return []
-    low = tr_lower(text)
-    return [label for label, rx in _COMPILED if rx.search(low)]
+    """Return red-flag labels found in text, in a fixed order, without duplicates.
+    Mentions that are clearly negated or in the past are left out (see red_flag_mentions)."""
+    return red_flag_mentions(text)[0]

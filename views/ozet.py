@@ -6,7 +6,7 @@ from i18n import t
 import i18n
 import ui
 from parser import MAX_INPUT_CHARS, parse_discharge
-from redflags import find_red_flags
+from redflags import red_flag_mentions
 
 SAMPLES = {
     "Sample 1: Normal discharge summary": "1_normal.txt",
@@ -60,7 +60,8 @@ def build_plan():
         "result": result,
         "meds": list(result.medications),
         "manual_count": 0,
-        "red_flags": find_red_flags(text),
+        "red_flags": red_flag_mentions(text)[0],
+        "red_flags_set_aside": red_flag_mentions(text)[1],
         "text": text,
     }
     note = f" The text was too long; only the first {MAX_INPUT_CHARS} characters were read." if len(text) > MAX_INPUT_CHARS else ""
@@ -114,6 +115,7 @@ if plan:
         st.info(t("The text has changed. Press \"Create plan\" again to update your plan."))
     if plan["red_flags"]:
         ui.sos_box(plan["red_flags"])
+    ui.set_aside_note(plan)
     st.write(t("What would you like to do next?"))
     c1, c2, c3 = st.columns(3)
     c1.page_link(ui.PAGES["bugun"], label=t("What do I take today?"), icon="☀️")

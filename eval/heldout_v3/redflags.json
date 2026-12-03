@@ -1,0 +1,21 @@
+{
+  "about": "Held-out red-flag sentences v3 (the headline set). Made up, no real patients; written and labelled by hand by the author, and committed, BEFORE the second round of rule changes. Same labelling rule as eval/dev/redflags.json.",
+  "cases": [
+    {"id": "WR1", "text": "Ateşiniz 39'a çıkarsa acile gelin.", "red_flag": true},
+    {"id": "WR2", "text": "Göğüs ağrınız 5 dakikadan uzun sürerse 112'yi arayın.", "red_flag": true},
+    {"id": "WR3", "text": "Nefes nefese kalırsanız acile başvurun.", "red_flag": true},
+    {"id": "WR4", "text": "Ağzınızdan kan gelirse acile gelin.", "red_flag": true},
+    {"id": "WR5", "text": "Konuşamaz hale gelirseniz 112 aranmalı.", "red_flag": true},
+    {"id": "WR6", "text": "Bayılacak gibi olursanız oturun, geçmezse acile gelin.", "red_flag": true},
+    {"id": "WR7", "text": "Sol kolunuzda uyuşma ve göğüste baskı olursa 112'yi arayın.", "red_flag": true},
+    {"id": "WR8", "text": "Dışkıda kan görürseniz acile başvurun.", "red_flag": true},
+    {"id": "WF1", "text": "Yatışı boyunca ateşi olmadı.", "red_flag": false},
+    {"id": "WF2", "text": "Göğüs ağrısı tariflemedi.", "red_flag": false},
+    {"id": "WF3", "text": "Bulantı ve kusma şikayeti geriledi.", "red_flag": false},
+    {"id": "WF4", "text": "Kontrolde kan tahlili yapılacaktır.", "red_flag": false},
+    {"id": "WF5", "text": "Nefes egzersizlerini günde 3 kez yapınız.", "red_flag": false},
+    {"id": "WF6", "text": "Hastanın bilinci açık, koopere.", "red_flag": false},
+    {"id": "WF7", "text": "Daha önce felç öyküsü yok.", "red_flag": false},
+    {"id": "WF8", "text": "Kanama riski nedeniyle ağrı kesici kullanmayınız.", "red_flag": false}
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "about": "Held-out test set v3 (the headline set). Made-up Turkish discharge-summary lines in new phrasings, no real patients. Written and labelled by hand by the author, and committed, BEFORE the second round of rule changes (made after looking at held-out v2); the rules were not tuned on it. Same labelling rules as eval/dev/lines.json.",
+  "cases": [
+    {"id": "W01", "category": "normal", "text": "Amoklavin 1000 mg tb sabah akşam tok karnına 7 gün", "expected_outcome": "medication", "name": "Amoklavin", "dose": "1000 mg", "frequency": "2/day", "duration": "7 gün", "food": "after"},
+    {"id": "W02", "category": "normal", "text": "Tegretol 200 mg günde üç kez, sürekli", "expected_outcome": "medication", "name": "Tegretol", "dose": "200 mg", "frequency": "3/day", "duration": "sürekli", "food": null},
+    {"id": "W03", "category": "normal", "text": "Atarax 25 mg gece yatmadan 1 tablet, 10 gün", "expected_outcome": "medication", "name": "Atarax", "dose": "25 mg", "frequency": "1/day", "duration": "10 gün", "food": null},
+    {"id": "W04", "category": "normal", "text": "Kalsiyum 600 mg günde 2 kez yemekle", "expected_outcome": "medication", "name": "Kalsiyum", "dose": "600 mg", "frequency": "2/day", "duration": null, "food": "with"},
+    {"id": "W05", "category": "unclear", "text": "Prednizolon 40 mg sabah, 5 gün sonra 20 mg sabah, 5 gün", "expected_outcome": "medication", "name": "Prednizolon", "dose": null, "frequency": "1/day", "duration": null, "food": null},
+    {"id": "W06", "category": "normal", "text": "Panto 40 mg 1x1 sabah kahvaltıdan önce", "expected_outcome": "medication", "name": "Panto", "dose": "40 mg", "frequency": "1/day", "duration": null, "food": "before"},
+    {"id": "W07", "category": "cream / syrup", "text": "Aerius şurup 5 ml günde bir kez", "expected_outcome": "medication", "name": "Aerius", "dose": "5 ml", "frequency": "1/day", "duration": null, "food": null},
+    {"id": "W08", "category": "normal", "text": "Klexane 0,4 ml cilt altı günde 1 kez, 10 gün", "expected_outcome": "medication", "name": "Klexane", "dose": "0,4 ml", "frequency": "1/day", "duration": "10 gün", "food": null},
+    {"id": "W09", "category": "as needed", "text": "Dramamine 50 mg bulantı halinde", "expected_outcome": "medication", "name": "Dramamine", "dose": "50 mg", "frequency": "prn", "duration": null, "food": null},
+    {"id": "W10", "category": "clock times", "text": "Insulin Lantus 20 ünite her akşam saat 21'de", "expected_outcome": "medication", "name": "Insulin Lantus", "dose": "20 ünite", "frequency": "1/day", "duration": null, "food": null},
+    {"id": "W11", "category": "normal", "text": "Sertralin 50 mg sabah 1, 6 ay", "expected_outcome": "medication", "name": "Sertralin", "dose": "50 mg", "frequency": "1/day", "duration": "6 ay", "food": null},
+    {"id": "W12", "category": "as needed", "text": "Brufen 400 mg ağrı için en fazla 3 kez", "expected_outcome": "medication", "name": "Brufen", "dose": "400 mg", "frequency": "prn", "duration": null, "food": null},
+    {"id": "W13", "category": "unclear", "text": "Lasix 40 mg sabah 2 tablet, akşam 1 tablet", "expected_outcome": "medication", "name": "Lasix", "dose": null, "frequency": "2/day", "duration": null, "food": null},
+    {"id": "W14", "category": "normal", "text": "Benical 20 mg 3x1 ishal için 5 gün", "expected_outcome": "medication", "name": "Benical", "dose": "20 mg", "frequency": "3/day", "duration": "5 gün", "food": null},
+    {"id": "W15", "category": "irregular", "text": "Vitamin D3 50000 IU haftada bir, 8 hafta", "expected_outcome": "medication", "name": "Vitamin D3", "dose": "50000 IU", "frequency": "once a week", "duration": "8 hafta", "food": null},
+    {"id": "W16", "category": "normal", "text": "Nitroderm bant 5 mg günde 1 kez sabah takılır", "expected_outcome": "medication", "name": "Nitroderm", "dose": "5 mg", "frequency": "1/day", "duration": null, "food": null},
+    {"id": "W17", "category": "as needed", "text": "Ventolin 4 puf 4 saatte bir, nefes darlığı olursa", "expected_outcome": "medication", "name": "Ventolin", "dose": "4 puf", "frequency": "prn", "duration": null, "food": null},
+    {"id": "W18", "category": "normal", "text": "Metformin 500 mg kahvaltı ve akşam yemeğiyle", "expected_outcome": "medication", "name": "Metformin", "dose": "500 mg", "frequency": "2/day", "duration": null, "food": "with"},
+    {"id": "W19", "category": "normal", "text": "Rifampisin 600 mg sabah aç karnına, 6 ay", "expected_outcome": "medication", "name": "Rifampisin", "dose": "600 mg", "frequency": "1/day", "duration": "6 ay", "food": "before"},
+    {"id": "W20", "category": "as needed", "text": "Ondansetron 4 mg 8 saatte bir, kusma olursa", "expected_outcome": "medication", "name": "Ondansetron", "dose": "4 mg", "frequency": "prn", "duration": null, "food": null},
+    {"id": "WM1", "category": "multi-drug", "text": "Lasix 40 mg ve Aldactone 25 mg sabah birlikte", "expected_outcome": "unreadable"},
+    {"id": "WM2", "category": "multi-drug", "text": "Augmentin 1000 mg 2x1; Parol 500 mg 3x1", "expected_outcome": "unreadable"},
+    {"id": "WO1", "category": "other text", "text": "Epikriz Raporu", "expected_outcome": "other"},
+    {"id": "WO2", "category": "other text", "text": "Tetkik sonuçları: CRP 12 mg/L", "expected_outcome": "other"},
+    {"id": "WO3", "category": "other text", "text": "Hasta 01.12.2026 tarihinde yatırıldı.", "expected_outcome": "other"}
+  ]
+}

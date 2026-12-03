@@ -52,7 +52,7 @@ The app is rule-based. It does not use machine learning, a language model or any
    - a written time;
    - a single time of day, such as "akşam" (evening) → 21:00;
    - an interval that divides 24 hours, such as "8 saatte bir" (every 8 hours).
-6. Red-flag phrases are found with a keyword list that handles Turkish upper and lower case (`redflags.py`).
+6. Red-flag phrases are found with a keyword list that handles Turkish upper and lower case (`redflags.py`). A mention is set aside only if its sentence clearly says the symptom is absent or past and gives no instruction.
 7. The result is shown as a pill-organizer day view, medicine cards with the source line, a calendar file, a printable chart with questions for the doctor, and an emergency page.
 
 ## Installation (about 2 minutes)
@@ -84,8 +84,9 @@ If the browser does not open, go to http://localhost:8501.
 
 ```bash
 pytest
-python eval/run_eval.py             # evaluation on the held-out test set (see Evaluation)
-python eval/run_eval.py --set dev   # evaluation on the development set
+python eval/run_eval.py                 # evaluation on held-out set v2 (see Evaluation)
+python eval/run_eval.py --set heldout   # first held-out set, now used for error analysis
+python eval/run_eval.py --set dev       # development set
 ```
 
 ## Pages
@@ -143,12 +144,12 @@ If you press **Create plan** with empty or unrecognised text, the app does not c
 | `ui.py` | Shared styling (CSS), session state that survives page switches, display helpers |
 | `parser.py` | Uses regular expressions to find, in each line, units (`mg`, `ml`, `tablet`, `kapsül`, `puf`...), `günde X kez`, `X saatte bir`, `3x1`, `sabah-akşam`, `X gün / hafta`, relation to food (`tok`, `aç`, `yemekten sonra`, `yemekle`) and the follow-up date. The medicine name is the word just before the dose (dosage-form words such as `tablet` or `inhaler` are skipped). Missing fields stay `None` and are added to `unclear_fields`. |
 | `schedule.py` | Never invents times; only turns what the text says into clock times: written times, a single time of day (morning 09:00, midday 14:00, evening 21:00, night 22:00) and intervals that divide 24 (1, 2, 3, 4, 6, 8, 12 hours; starting at 08:00). Gives no times for intervals such as 5 or 7 hours. Sorts times into the time-of-day compartments. |
-| `redflags.py` | Looks for red-flag phrases, handling Turkish upper/lower case correctly (İ→i, I→ı). |
+| `redflags.py` | Looks for red-flag phrases, handling Turkish upper/lower case correctly (İ→i, I→ı). Sets aside mentions whose sentence clearly says the symptom is absent or past and gives no instruction (conservative negation). |
 | `ics_export.py` | RFC 5545 calendar (Europe/Istanbul, CRLF, 75-octet line folding, text escaping). One repeating event with a reminder for each dose time. |
 | `countries.py` | Built-in country table: emergency numbers, calling codes and phone number lengths; turns a typed phone number into an international `tel:` link. |
 | `.streamlit/config.toml` | Colour theme and typeface; usage statistics and the first-run e-mail prompt are off; the app is served on this computer only. |
 | `samples/` | 3 made-up Turkish discharge summaries; `samples/en/` has their English translations |
-| `eval/` | The evaluation: `dev/` and `heldout/` each hold made-up, hand-labelled lines (`lines.json`), red-flag sentences (`redflags.json`) and the expected numbers (`baseline.json`); `run_eval.py` (standard library only) runs them |
+| `eval/` | The evaluation: `dev/`, `heldout/` and `heldout_v2/` each hold made-up, hand-labelled lines (`lines.json`), red-flag sentences (`redflags.json`) and the expected numbers (`baseline.json`); `run_eval.py` (standard library only) runs them |
 | `docs/` | Screenshots, demo GIF and video, the jury demo script, `METHOD_EXPLAINED.md` (each module explained, in Turkish) and `DEVPOST.md` (the submission text) |
 | `tests/` | pytest tests (parsing, times, red flags, .ics, countries, QR code, translations, all pages in English, Turkish and German) |
 
@@ -172,43 +173,67 @@ If you press **Create plan** with empty or unrecognised text, the app does not c
 
 We also report field accuracy, the invented-value rate, and how often a value is safely left as "not clear".
 
-**How we measured it.** We wrote two small, made-up test sets (no real patients) and labelled them by hand from what each line says. A field is labelled empty when the text does not state it. `python eval/run_eval.py` (standard library only) runs the app's own parser and red-flag check on each set and prints every error. `tests/test_eval.py` reruns both sets with `pytest` and fails if any number below changes.
+**How we measured it.** We wrote three small, made-up sets (no real patients) and labelled each one by hand from what each line says. A field is labelled empty when the text does not state it. `python eval/run_eval.py` (standard library only) runs the app's own parser and red-flag check on a set and prints every error. `tests/test_eval.py` reruns all three sets with `pytest` and fails if any number below changes.
 
-- **Development set** (`eval/dev/`): written while building the app, to probe the edge cases we knew about. It has 43 lines (34 medicine lines, 170 fields) and 32 red-flag sentences.
-- **Held-out test set** (`eval/heldout/`): written and labelled after the rules were frozen and before the app was run on it, in a more varied everyday style (abbreviations, brand names, creams and syrups). It has 38 lines (30 medicine lines, 150 fields, 3 lines with two medicines, 5 header or narrative lines) and 24 red-flag sentences (14 with, 10 without). No rule was changed after seeing its results.
-
-**Headline: held-out test set** (development set in brackets)
-
-| Measure | Held-out | (Dev) |
+| Set | Size | Role |
 |---|---|---|
-| Unsafe medicine errors (wrong or invented value) | **23.3 per 100 medicine lines** (7 of 30) | (5.9) |
-| Invented values (a field filled although the text does not state it) | **0 of 37 fields** | (0 of 43) |
-| Unclear-field detection (fields the text does not state, shown as "not clear") | 100% | (100%) |
-| Field accuracy (name, dose, frequency, duration, food) | 86.7% | (93.5%) |
-| Lines with a field left "not clear" although the text states it (safe failure: the user is told to ask) | 23.3 per 100 | (17.6) |
-| Lines with two medicines kept out of the plan | 2 of 3 | (4 of 4) |
-| Missed red flags | **35.7 per 100 texts with one** (sensitivity 64.3%, 9 of 14) | (27.8; 72.2%) |
-| False red-flag alarms | 40.0 per 100 texts without one (specificity 60.0%, 6 of 10) | (35.7; 64.3%) |
+| `eval/dev/` | 43 lines (34 medicine lines), 32 red-flag sentences | Written while building the app; used to develop the rules |
+| `eval/heldout/` (held-out v1) | 38 lines (30 medicine lines), 24 sentences | Held out for the first evaluation. We then looked at its errors and fixed rules, so it is **no longer held out**: it is now an error-analysis set |
+| `eval/heldout_v2/` (**held-out v2**) | 38 lines (30 medicine lines, 150 fields), 24 sentences (14 with, 10 without a red flag) | Written, labelled and committed ([e7e9901](https://github.com/DAGSx19/taburcu-asistani/commit/e7e9901)) **before** any rule was changed. Run once before and once after the fixes; no rule was changed after seeing its results |
 
-The drop from the development set to the held-out set is the main result: the rules work on the phrasings they were written for and break on new ones.
+**Headline: held-out v2, before → after the fixes**
 
-**What the held-out errors are**
+| Measure | Before | **After** |
+|---|---|---|
+| Unsafe medicine errors (wrong or invented value) | 23.3 per 100 medicine lines | **13.3 per 100** (4 of 30) |
+| Invented values (a field filled although the text does not state it) | 8.3% (3 of 36) | **8.3%** (3 of 36) |
+| Field accuracy (name, dose, frequency, duration, food) | 80.0% | **90.7%** |
+| Lines with a field left "not clear" although the text states it (safe failure) | 36.7 per 100 | 16.7 per 100 |
+| Lines with two medicines kept out of the plan | 3 of 3 | 3 of 3 |
+| Missed red flags | 71.4 per 100 texts with one (sensitivity 28.6%) | **14.3 per 100** (sensitivity 85.7%, 12 of 14) |
+| False red-flag alarms | 50.0 per 100 texts without one (specificity 50.0%) | **0 per 100** (specificity 100%, 10 of 10) |
 
-- **Food words.** "yemeklerden sonra" and "yemeklerden önce" (after meals, before meals) are read as "with a meal", because the pattern for "yemekle" also matches them (2 lines).
-- **Conditional "as needed".** "ağrı olduğunda en fazla günde 3 kez" and "günde 2 kez, kabızlık olursa" are shown as fixed daily doses instead of "when needed" (2 lines).
-- **Two time-of-day words.** "akşam yatarken" (in the evening, at bedtime) is read as two doses a day instead of one.
-- **Name taken from the wrong word.** The name was taken from a unit ("1 g") or a form word ("nebül") (2 lines).
-- **A missed two-medicine line.** "Diovan 160 mg / Concor 5 mg" entered the plan as one medicine. This is not counted above, because it is not a single-medicine line, but it is unsafe.
-- **Safe misses.** Creams and gels without an amount, "kahvaltıda" (with breakfast) and "1 efervesan tablet" were left "not clear" or listed as unreadable.
-- **Missed red flags.** These use words outside the keyword list: black stool written as "siyahlaşırsa", "bilincinizde bulanıklık", blood in urine, "nefes almakta güçlük" and a painful swollen leg.
-- **False alarms.** All 4 are past or negated symptoms ("bilinç kaybı olmadı"), because negation is not handled.
+**The sets the rules were fixed on, before → after.** These "after" numbers are optimistic, because the rules were fixed using these errors.
+
+| | Dev before | Dev after | Held-out v1 before | Held-out v1 after |
+|---|---|---|---|---|
+| Unsafe errors per 100 medicine lines | 5.9 | 0 | 23.3 | 0 |
+| Invented values | 0% | 0% | 0% | 0% |
+| Field accuracy | 93.5% | 97.1% | 86.7% | 96.7% |
+| Red-flag sensitivity / specificity | 72.2% / 64.3% | 100% / 100% | 64.3% / 60.0% | 100% / 90.0% |
+
+**What changed** (each fix has a test in `tests/test_fixes.py`)
+
+- **Food words.** The app now reads "yemeklerden sonra / önce", "öğle yemeğinden sonra", "yemeklerin ardından", "kahvaltıdan yarım saat önce" and "kahvaltıda". "Yemeklerden" is no longer read as "with a meal".
+- **Conditions.** A medicine with a condition ("ağrı olursa", "olduğunda", "gerekirse") is now "when needed". A written "günde 3 kez" is then a maximum, not a schedule.
+- **Weekly and similar schedules.** Weekly, every-other-day, weekdays-only and monthly schedules are now left "not clear"; they are never shown as daily.
+- **Bedtime.** "akşam yatarken" now counts as one time.
+- **Once a day.** "günde bir", "günde tek doz" and "günde 1 tablet" are read as once a day. "günde 2 tablet" is still not read as a frequency, because it could mean two tablets at once.
+- **Names, doses and creams.**
+  - The name skips unit and form words ("1 g", "nebül"), and `g` / `gr` are now dose units.
+  - Creams and gels with a frequency are read as a medicine with an unclear dose.
+  - "A 160 mg / B 5 mg" is kept out of the plan.
+- **Red flags.** New synonyms and word forms: "nefesiniz daralırsa", "bilincinizde bulanıklık", "dışkınız … siyah", blood in urine, not passing urine, leg swelling, facial drooping, loss of vision, severe abdominal pain.
+- **Negation, kept conservative.** A mention is set aside only when its own sentence says the symptom is absent, gone or past ("yoktu", "saptanmadı", "geriledi", "başvuran", "öyküsü") **and** that sentence gives no instruction ("acil", "112", "olursa" or any "-sa/-se" condition). Set-aside mentions are still listed under the warning box ("mentioned only as absent or in the past … if you have any of these now, call 112"). Trade-off: we accept some false alarms, such as "Kanama ve pıhtılaşma testleri normal", to avoid hiding a real warning.
+
+**What the held-out v2 errors still are**
+
+- **Unsafe** (4 lines):
+  - Different doses at different times ("24 ünite sabah, 12 ünite akşam"; "sabah 2 tablet akşam 1 tablet") are shown as one list of doses without saying which goes when (2 lines).
+  - "yemeklerden sonra ve yatarken" is shown as once a day.
+  - "Kreon 25000 kapsül" takes 25000 as the dose.
+- **Safe misses:**
+  - "her gün" (every day), "nefes darlığında" (when short of breath) and "her yemekte" (with each meal) are not read.
+  - A medicine line containing "kontrolde" is read as a follow-up line and shown as unreadable.
+  - "öğlen yarım tablet" is read as a second medicine.
+- **Missed red flags** (2): "kalbiniz çok hızlı atarsa" (racing heart) and "ameliyat yerinden kan gelirse" (bleeding from the wound).
+- **Invented values.** Held-out v2 shows that the no-invention rule is not absolute: on new phrasings, 3 of 36 empty fields were filled. Every medicine card shows its source line, and the calendar still needs the user's confirmation.
 
 **Limits of this evaluation**
 
 - The texts are synthetic and short.
-- One author wrote and labelled both sets, with no second rater.
-- The sets are small, so the confidence intervals are wide: for example, 9 of 14 gives a 95% interval of about 39–84%.
-- The held-out set was still written by someone who knows the rules, so real summaries may score lower.
+- One author wrote all sets, labelled them and wrote the fixes, with no second rater. That author knew held-out v2 while fixing the rules, so some knowledge may have leaked into the fixes, even though the fixes were taken from the dev and v1 errors.
+- The sets are small, so the confidence intervals are wide. On held-out v2, sensitivity 12 of 14 is about 60–96%, and unsafe errors 4 of 30 is about 5–30 per 100.
 - This is not clinical validation.
 
 ## Who benefits, and who could be harmed
@@ -223,9 +248,9 @@ The drop from the development set to the held-out set is the main result: the ru
 
 | Harm | What the app does about it |
 |---|---|
-| A misread line leads to a wrong dose or wrong timing (23.3 per 100 medicine lines on the held-out set, see Evaluation) | Every medicine shows the exact source line next to the plan. A value the text does not give is never filled in; it is shown in yellow as "not clear, ask your doctor or pharmacist". The calendar file can only be downloaded after ticking "I have checked the information". |
-| False reassurance when no red flag is found | The app says that not finding a warning sign "is not a guarantee", and it always shows the emergency number with "if you feel unwell, do not wait". |
-| Over-alerting on negated symptoms, which causes worry or needless emergency visits | The red-flag box quotes the matched words so a reader can see the context. This is a known limitation: negation is not handled. |
+| A misread line leads to a wrong dose or wrong timing (13.3 per 100 medicine lines on held-out v2, see Evaluation) | Every medicine shows the exact source line next to the plan. A value the text does not give is never filled in; it is shown in yellow as "not clear, ask your doctor or pharmacist". The calendar file can only be downloaded after ticking "I have checked the information". |
+| False reassurance when no red flag is found, or when a real warning is wrongly treated as negated | The app says that not finding a warning sign "is not a guarantee", and it always shows the emergency number with "if you feel unwell, do not wait". A mention is only set aside when its sentence gives no instruction, and set-aside mentions are still shown with "if you have any of these now, call 112". |
+| Over-alerting on negated symptoms, which causes worry or needless emergency visits | Clearly negated or past mentions ("göğüs ağrısı yoktu") are set aside and listed separately. Negation is handled conservatively, so some false alarms remain. |
 | Excluding people whose summary is not in Turkish | The parsing rules only work on Turkish text; this is stated in the README and on the Enter summary page. |
 | The digital divide: people without a device or confidence with apps | There is a printable chart, a read-aloud button and a large-text setting. It runs locally with no account. It still needs someone who can use a browser. |
 | Relying on the app instead of asking a clinician | "This app is not medical advice. Make your decisions together with your doctor." is at the top and bottom of every page. The app adds no medical information and turns gaps into questions for the doctor. |
@@ -233,7 +258,12 @@ The drop from the development set to the held-out set is the main result: the ru
 
 ## Limitations
 
-- The evaluation above found unsafe errors on new phrasings: food words such as "yemeklerden sonra" and "yemeklerden önce", conditional "as needed" instructions, two time-of-day words for one dose, and a name taken from a unit or form word. Weekly, every-other-day and weekday-only schedules are not modelled: most are left "not clear", but "haftada bir sabah" (once a week, in the morning) is shown as once a day. The source line is always shown next to the plan, so the user can check every medicine.
+- The evaluation found unsafe errors on new phrasings that remain:
+  - different doses at different times of day are listed together;
+  - a strength without a unit ("Kreon 25000") is taken as the dose;
+  - "yemeklerden sonra ve yatarken" is read as once a day.
+
+  Weekly and every-other-day schedules are not modelled; they are left "not clear". The source line is always shown next to the plan, so the user can check every medicine.
 
 - It is rule-based and expects each medicine on its own line. Detecting a line with several medicines relies on the word just before the second dose; if that word is on a small list of common words (e.g. "ve", "sabah"), it can be missed.
 - Discharge summaries often do not write times, so many medicines will have no time; the user has to enter it.
@@ -244,19 +274,20 @@ The drop from the development set to the held-out set is the main result: the ru
 - The medicine name list is hand-made and not complete; it only helps with spelling.
 - Read aloud depends on the voices installed in the browser / operating system; a browser without a Turkish or German voice may read with another voice.
 - Nearest hospital / pharmacy needs an internet connection in the browser (the rest of the app does not).
-- The red-flag check is keyword-based and does not understand negation ("göğüs ağrısı yok", no chest pain), so it errs on the side of caution.
+- The red-flag check is keyword-based. Negation is handled only for clear cues in a sentence without an instruction, so some negated mentions still raise a warning (on purpose), and warning signs written in other words can be missed (for example "kalbiniz çok hızlı atarsa").
 
 ## With another month
 
-- Fix the errors the held-out set found, then write a new held-out set to check the fixes, without reusing the old one:
-  - match "yemeklerden" separately from "yemekle";
-  - read "olursa / olduğunda" as "when needed";
-  - count "akşam yatarken" as one time;
-  - add `g` and `nebül`, and split lines on "/";
-  - model weekly and every-other-day schedules.
-- Handle negation in red flags ("yok", "olmadı", "saptanmadı") and add common phrasings ("nefesiniz daralırsa", blood in urine, leg swelling).
-- Test on real discharge summaries, with ethics approval and with the text removed of personal details. Have pharmacists label them, with two raters and measured agreement.
-- Usability tests with older patients and family caregivers, and a check with a pharmacist of the wording on every page.
+- Fix the remaining held-out v2 errors, then measure on a **new** held-out set written by someone else:
+  - doses per time of day ("24 ünite sabah, 12 ünite akşam");
+  - strengths without a unit;
+  - "her gün", "her yemekte";
+  - "-de/-da" conditions such as "nefes darlığında";
+  - medicine lines that mention "kontrol";
+  - more red-flag phrasings.
+- Get a second person (ideally a pharmacist) to label the sets, and measure agreement between the two.
+- Test on real discharge summaries, with ethics approval and with personal details removed.
+- Usability tests with older patients and family caregivers, and a pharmacist's check of the wording on every page.
 
 ## Attribution
 

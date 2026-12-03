@@ -9,47 +9,32 @@
   "with_red_flag": 18,
   "without_red_flag": 14
  },
- "line_outcome_accuracy_pct": 95.3,
- "field_accuracy_pct": 93.5,
+ "line_outcome_accuracy_pct": 97.7,
+ "field_accuracy_pct": 97.1,
  "field_accuracy_by_field_pct": {
-  "name": 97.1,
-  "dose": 94.1,
-  "frequency": 82.4,
-  "duration": 97.1,
-  "food": 97.1
+  "name": 100.0,
+  "dose": 97.1,
+  "frequency": 88.2,
+  "duration": 100.0,
+  "food": 100.0
  },
  "field_verdicts": {
-  "correct": 159,
-  "missed": 9,
-  "wrong": 2,
+  "correct": 165,
+  "missed": 5,
+  "wrong": 0,
   "invented": 0
  },
- "unsafe_medicine_lines_per_100": 5.9,
- "unsafe_medicine_lines": [
-  "I02",
-  "I05"
- ],
- "medicine_lines_with_a_field_left_unclear_per_100": 17.6,
+ "unsafe_medicine_lines_per_100": 0.0,
+ "unsafe_medicine_lines": [],
+ "medicine_lines_with_a_field_left_unclear_per_100": 14.7,
  "invented_value_rate_pct": 0.0,
  "unclear_field_detection_recall_pct": 100.0,
  "medicine_lines_hidden_as_other_text": 0,
  "multi_drug_lines_kept_out_of_plan": "4/4",
- "red_flag_sensitivity_pct": 72.2,
- "red_flag_specificity_pct": 64.3,
- "missed_red_flags_per_100_summaries_with_one": 27.8,
- "false_alarms_per_100_summaries_without_one": 35.7,
- "missed_red_flag_cases": [
-  "R07",
-  "R08",
-  "R09",
-  "R10",
-  "R16"
- ],
- "false_alarm_cases": [
-  "F03",
-  "F05",
-  "F07",
-  "F09",
-  "F12"
- ]
+ "red_flag_sensitivity_pct": 100.0,
+ "red_flag_specificity_pct": 100.0,
+ "missed_red_flags_per_100_summaries_with_one": 0.0,
+ "false_alarms_per_100_summaries_without_one": 0.0,
+ "missed_red_flag_cases": [],
+ "false_alarm_cases": []
 }

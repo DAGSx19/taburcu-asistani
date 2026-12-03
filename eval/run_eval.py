@@ -2,12 +2,13 @@
 
 Standard library only. Run from the project folder:
 
-    python eval/run_eval.py                  # report for the held-out test set (the headline numbers)
-    python eval/run_eval.py --set dev        # report for the development set
-    python eval/run_eval.py --set heldout --json   # the same numbers as JSON
+    python eval/run_eval.py                    # held-out test set v2 (the headline numbers)
+    python eval/run_eval.py --set heldout      # first held-out set (now used for error analysis)
+    python eval/run_eval.py --set dev          # development set
+    python eval/run_eval.py --set dev --json   # the same numbers as JSON
 
-The test set is made up (no real patients) and was labelled by hand by the author from
-what each line says, not from the app's output. See eval/README.md.
+The sets are made up (no real patients) and were labelled by hand by the author from what
+each line says, not from the app's output. See the Evaluation section of README.md.
 """
 import json
 import sys
@@ -111,7 +112,7 @@ def pct(a, b):
 SETS = ("heldout_v2", "heldout", "dev")
 
 
-def run(set_name="heldout"):
+def run(set_name="heldout_v2"):
     folder = HERE / set_name
     lines = json.loads((folder / "lines.json").read_text(encoding="utf-8"))["cases"]
     flags = json.loads((folder / "redflags.json").read_text(encoding="utf-8"))["cases"]
@@ -191,7 +192,7 @@ def report(res):
 
 
 if __name__ == "__main__":
-    name = sys.argv[sys.argv.index("--set") + 1] if "--set" in sys.argv else "heldout"
+    name = sys.argv[sys.argv.index("--set") + 1] if "--set" in sys.argv else "heldout_v2"
     if name not in SETS:
         sys.exit(f"--set must be one of {SETS}")
     result = run(name)

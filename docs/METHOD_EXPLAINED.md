@@ -24,7 +24,14 @@ Taburcu özetini satır satır okur. Her satırda ilaç adı, doz, sıklık, sü
   - **`_extract_explicit_times`**: Metinde yazan saatleri alır (`08:00`, `saat 9'da`).
   - **`_extract_duration`**: `7 gün`, `2 hafta`, `3 ay` ya da `sürekli` bilgisini alır. Ay uzunlukları farklı olduğu için ayı güne çevirmez.
   - **`_extract_food`**: Aç karnına, tok karnına, yemekten önce/sonra, yemekle. Çelişen ifade varsa "net değil" der.
-- **`has_multiple_drugs(line)`**: Bir satırda iki ilaç var gibi görünüyorsa (iki doz arasında yeni bir isim varsa) `True` döner. O satır plana **eklenmez**, okunamayanlar listesine gider.
+- **`has_multiple_drugs(line)`**: Bir satırda iki ilaç var gibi görünüyorsa (iki doz arasında yeni bir isim varsa) `True` döner. "Diovan 160 mg / Concor 5 mg" gibi eğik çizgili satırları da yakalar. O satır plana **eklenmez**, okunamayanlar listesine gider.
+- **Sonradan eklenen kurallar (`tests/test_fixes.py`'de her birinin testi var):**
+  - **`CONDITION_RE`**: "ağrı olursa", "olduğunda", "gerekirse" geçen ilaç "gerektiğinde" sayılır. Yazan "günde 3 kez" o zaman en fazla sayıdır, program değildir.
+  - **`NOT_DAILY_RE`**: "haftada", "gün aşırı", "hafta içi" geçen ilacın sıklığı "net değil" olur. Haftalık bir ilaç asla her gün gibi gösterilmez.
+  - **`ONCE_RE`**: "günde bir", "günde tek doz" ve "günde 1 tablet" günde 1 kez sayılır. "Günde 2 tablet" sayılmaz, çünkü 2 tablet bir arada da olabilir.
+  - **Yemek kalıpları**: "yemeklerden sonra/önce", "öğle yemeğinden sonra", "yemeklerin ardından", "kahvaltıdan yarım saat önce" ve "kahvaltıda" okunur.
+  - **Gece yatarken**: "akşam yatarken" tek seferdir.
+  - **İsim**: "1 g" ve "nebül" gibi birim ve form kelimeleri atlanır. Krem ve jel gibi miktarı yazılmayan ilaçlar da okunur; dozları "net değil" olur.
 - **`looks_like_medicine(line)`**: Okunamayan bir satırın yine de ilaçla ilgili olup olmadığına bakar. Öyleyse kullanıcıya "bu satır okunamadı" diye gösterilir.
 - **`DOSE_RE`, `X_RE`, `FREQ_RE`...**: Bu kalıpları bulan düzenli ifadeler. `mg/dl` gibi laboratuvar birimlerini doz saymaz.
 
@@ -42,9 +49,14 @@ Taburcu özetini satır satır okur. Her satırda ilaç adı, doz, sıklık, sü
 
 ## redflags.py: acil uyarı işaretleri
 
-- **`find_red_flags(text)`**: Metinde "göğüs ağrısı", "nefes darlığı", "bayılma", "kanama" gibi 18 uyarı ifadesini arar. Kelime köklerini kullandığı için "göğsünüzde sıkışma" da bulunur.
+- **`find_red_flags(text)`**: Metinde 24 uyarı ifadesini arar. Örnekler: "göğüs ağrısı", "nefes darlığı", "bayılma", "kanama", "idrarda kan", "bacakta şişlik", "yüzde kayma". Kelime köklerini ve ekleri kullandığı için "göğsünüzde sıkışma" ve "nefesiniz daralırsa" da bulunur.
+- **`red_flag_mentions(text)`**: İki liste döner: bulunan uyarılar ve "kenara ayrılanlar". Kenara ayrılanlar, sadece olmadığı ya da geçmişte kaldığı söylenenlerdir.
+- **`_is_negated(sentence)`**: Temkinli olumsuzluk kuralı. Bir cümle iki koşul birlikte sağlanırsa kenara ayrılır:
+  1. cümlede "yok", "yoktu", "olmadı", "saptanmadı", "geriledi", "başvuran" veya "öyküsü" gibi bir işaret var;
+  2. cümlede **hiçbir talimat yok**: "acil", "112", "başvurun", "olursa" ya da "-sa/-se" ile biten bir koşul.
+
+  Emin değilse uyarı kalır. Kenara ayrılanlar da ekranda "bunlardan biri şimdi varsa 112'yi arayın" notuyla gösterilir.
 - **`tr_lower(text)`**: Türkçeye uygun küçük harf yapar (I → ı, İ → i).
-- **Sınırı:** Olumsuzluğu anlamaz. "Göğüs ağrısı yoktu" cümlesinde de uyarı verir. Bu bilerek seçildi: temkinli tarafta kalmak için.
 
 ## ics_export.py: takvim dosyası
 
@@ -81,14 +93,21 @@ Taburcu özetini satır satır okur. Her satırda ilaç adı, doz, sıklık, sü
   - **atlandı**: metinde var ama "net değil" dendi, bu güvenli bir hata;
   - **yanlış**: metindekinden farklı bir değer;
   - **uyduruldu**: metinde yok ama doldurulmuş.
-- **Önemli sayılar (held-out set):**
-  - 100 ilaç satırında 23,3 güvensiz hata;
-  - uydurulan değer 0;
-  - kaçırılan acil işaret: içinde işaret olan her 100 metinde 35,7.
-- **Neden held-out?** Kurallar dondurulduktan sonra yazıldı ve sonuçlara bakıp kural değiştirilmedi. Böylece yeni yazım biçimlerinde ne olacağını dürüstçe gösterir.
+- **3 set var:**
+  - **dev**: geliştirirken yazıldı.
+  - **heldout (v1)**: ilk ölçüm için ayrılmıştı. Hatalarına bakıp kuralları düzelttik, artık "hata analizi seti".
+  - **heldout_v2**: kurallar değişmeden **önce** yazıldı ve GitHub'a kaydedildi (commit e7e9901). Bir kez düzeltmeden önce, bir kez sonra çalıştırıldı. Bu set için kural değiştirilmedi.
+- **Ana sayılar (held-out v2, önce → sonra):**
+  - 100 ilaç satırında güvensiz hata: 23,3 → 13,3
+  - alan doğruluğu: %80 → %90,7
+  - kaçırılan acil işaret (işaret içeren her 100 metinde): 71,4 → 14,3
+  - yanlış alarm: 50 → 0
+  - uydurulan değer: %8,3 → %8,3 (36 boş alanın 3'ü)
 
 ## Jüri sorarsa: kısa cevaplar
 
-- **"Neden yapay zekâ modeli değil de kurallar?"** Kurallar şeffaf, her kararın sebebi gösterilebilir, internet gerekmez ve en önemlisi değer uydurmaz. Değerlendirmede uydurulan değer 0 çıktı.
-- **"En büyük zayıflık ne?"** Yeni yazım biçimleri. Örneğin "yemeklerden sonra" yanlışlıkla "yemekle" okunuyor ve olumsuz cümleler ("ağrı yoktu") uyarı veriyor. Bir ay daha olsa bunları düzeltip yeni bir test setiyle ölçerdik.
+- **"Neden yapay zekâ modeli değil de kurallar?"** Kurallar şeffaf, her kararın sebebi gösterilebilir ve internet gerekmez. Geliştirdiğimiz setlerde uydurulan değer 0. Yeni yazım biçimlerinde (v2) 36 boş alanın 3'ü dolduruldu. Bunu saklamadık; README'de yazıyor.
+- **"Neden ikinci bir held-out set?"** İlk held-out setin hatalarına bakıp kural düzelttik, bu yüzden o artık tarafsız değildi. Yeni seti düzeltmelerden önce yazıp kaydettik. Commit tarihi bunu gösteriyor.
+- **"Olumsuzluğu nasıl yakalıyorsunuz?"** Aynı cümlede "yok" veya "olmadı" gibi bir işaret olmalı ve talimat olmamalı. "Göğüs ağrısı yoksa bile nefes darlığı olursa acile gelin" cümlesinde talimat olduğu için uyarı kalır. Bilerek temkinli: gerçek bir uyarıyı gizlemek, fazladan bir uyarıdan daha kötü.
+- **"En büyük zayıflık ne?"** Sabah ve akşam farklı doz yazan satırlar ("24 ünite sabah, 12 ünite akşam") hangi dozun ne zaman alınacağını ayırmadan tek liste olarak gösteriliyor. Ayrıca "kalbiniz çok hızlı atarsa" gibi listede olmayan ifadeler kaçabiliyor.
 - **"Hasta verisi nerede saklanıyor?"** Hiçbir yerde. Metin sadece açık tarayıcı oturumunda duruyor.

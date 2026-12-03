@@ -81,6 +81,7 @@ class Medication:
     unclear_fields: list[str] = field(default_factory=list)
     uid: str = ""                         # stable id for UI state
     source: str = "text"                  # "text" (from the summary) or "manual" (added by user)
+    form: str | None = None               # chosen by the user for a manual medicine
     weekdays: list[int] = field(default_factory=lambda: list(range(7)))  # 0=Monday
 
 

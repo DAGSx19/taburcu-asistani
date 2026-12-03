@@ -1,7 +1,10 @@
 """Page: one sheet per medication, with editable times, days and weekdays."""
 import streamlit as st
 
+from i18n import t
+
 import ui
+from medicines import FORMS as MED_FORMS, MEDICINE_NAMES
 from parser import Medication, medicine_form
 from schedule import SLOTS, course_info, parse_times_text, slot_for_time
 
@@ -28,12 +31,13 @@ def add_manual_med():
         explicit_times=times or [],
         duration_days=st.session_state.get("new_days") or None,
         food=None if food == FOODS[0] else food,
+        form=None if st.session_state.get("new_form") in (None, MED_FORMS[0]) else st.session_state.get("new_form"),
         uid=f"m{plan['manual_count']}",
         source="manual",
     )
     med.duration_text = f"{med.duration_days} gün" if med.duration_days else None  # same form as parser output
     plan["meds"].append(med)
-    for k in ("new_name", "new_dose", "new_times", "new_days"):
+    for k in ("new_name", "new_dose", "new_times", "new_days", "new_form"):
         st.session_state.pop(k, None)
     st.session_state["add_msg"] = ("success", f"{name} was added to your plan.")
 
@@ -43,14 +47,14 @@ def remove_manual_med(uid):
     plan["meds"] = [m for m in plan["meds"] if m.uid != uid]
 
 
-st.title("My medicines")
+st.title(t("My medicines"))
 
 if ui.need_plan():
     plan = ui.get_plan()
     result = plan["result"]
     meds = ui.plan_meds()
-    st.write("For each medicine we show, in plain language, what your summary says. If the text gives no "
-             "time, we do not suggest one; you can enter the time your doctor told you.")
+    st.write(t("For each medicine we show, in plain language, what your summary says. If the text gives no "
+             "time, we do not suggest one; you can enter the time your doctor told you."))
 
     today = ui.today()
     unclear_count = sum(1 for m in meds if ui.unclear_labels(m))
@@ -63,12 +67,12 @@ if ui.need_plan():
         (str(unclear_count), "need attention", " warn" if unclear_count else ""),
         (ui.esc(follow_up or "Not clear"), "follow-up visit", "" if follow_up else " warn"),
     ]
-    st.markdown('<div class="ta-stats">' + "".join(
+    st.markdown(t('<div class="ta-stats">' + "".join(
         f'<div class="ta-stat{cls}"><b>{v}</b><span>{label}</span></div>' for v, label, cls in stats)
-        + "</div>", unsafe_allow_html=True)
+        + "</div>"), unsafe_allow_html=True)
     if unclear_count:
-        st.warning(f"**{ui.UNCLEAR_MSG}** {unclear_count} medicine(s) have missing or unclear information. "
-                   "They are marked in yellow below.", icon="⚠️")
+        st.warning(t(f"**{ui.UNCLEAR_MSG}** {unclear_count} medicine(s) have missing or unclear information. "
+                   "They are marked in yellow below."), icon="⚠️")
 
     # A daily grid: which medicine in which part of the day, using only the times we know.
     rows = []
@@ -83,17 +87,17 @@ if ui.need_plan():
             cells = [f'<td colspan="4" class="ta-grid-none">{note}</td>']
         rows.append(f'<tr><th scope="row">{ui.esc(ui.med_label(med))}</th>{"".join(cells)}</tr>')
     head = "".join(f"<th scope=\"col\" title=\"{label}\">{ui.SLOT_ICONS[k]} <span class=\"ta-slotname\">{label}</span></th>" for k, label in SLOTS)
-    st.markdown('<h3 class="ta-h3">Your day at a glance</h3>'
+    st.markdown(t('<h3 class="ta-h3">Your day at a glance</h3>'
                 f'<div class="ta-gridwrap"><table class="ta-grid"><thead><tr><th></th>{head}</tr></thead>'
-                f'<tbody>{"".join(rows)}</tbody></table></div>', unsafe_allow_html=True)
+                f'<tbody>{"".join(rows)}</tbody></table></div>'), unsafe_allow_html=True)
 
-    st.markdown('<h3 class="ta-h3">Medicine details</h3>', unsafe_allow_html=True)
-    show = st.segmented_control("Show", ["All medicines", "Needs attention"],
-                                key=ui.bind("med_filter", "All medicines"), on_change=ui.sync,
+    st.markdown(t('<h3 class="ta-h3">Medicine details</h3>'), unsafe_allow_html=True)
+    show = st.segmented_control(t("Show"), ["All medicines", "Needs attention"],
+                                key=ui.bind("med_filter", "All medicines"), on_change=ui.sync, format_func=t,
                                 args=("med_filter",)) or "All medicines"
     shown = [m for m in meds if show == "All medicines" or ui.unclear_labels(m) or ui.is_irregular_interval(m)]
     if not shown:
-        st.success("No medicine needs attention. Still check every detail with your doctor.")
+        st.success(t("No medicine needs attention. Still check every detail with your doctor."))
 
     def fact(label, value, is_unclear=False):
         cls = ' class="unclear"' if is_unclear else ""
@@ -114,22 +118,22 @@ if ui.need_plan():
                           "finished": "Course finished", "ongoing": "Ongoing", "unknown": ""}[course["state"]]
             if state_text:
                 badges.append(f'<span class="ta-badge course {course["state"]}">{state_text}</span>')
-            st.markdown(f'<div class="ta-medhead">{ui.esc(ui.med_label(med))}'
+            st.markdown(t(f'<div class="ta-medhead">{ui.esc(ui.med_label(med))}'
                         f'<span>{ui.esc(med.dose or "")}</span></div>'
-                        f'<div class="ta-badges">{"".join(badges)}</div>', unsafe_allow_html=True)
+                        f'<div class="ta-badges">{"".join(badges)}</div>'), unsafe_allow_html=True)
 
             chips = "".join(f'<span class="ta-chip {slot_for_time(t)}">{ui.esc(t)}</span>' for t in times)
             if not chips:
                 chips = "Taken as needed" if med.as_needed else "No time written in the text"
             wd = ui.med_weekdays(med)
-            day_text = "Every day" if len(wd) == 7 else ", ".join(ui.WEEKDAYS[d] for d in wd) or "No days selected"
+            day_text = t("Every day") if len(wd) == 7 else ", ".join(ui.weekday_name(d) for d in wd) or t("No days selected")
             per_day = (f"{len(times)} dose" + ("" if len(times) == 1 else "s") + " a day") if times and not err else None
-            form = medicine_form(med.raw_line)
+            form = med.form or medicine_form(med.raw_line)
 
             left, right = st.columns([3, 2], gap="medium")
             with left:
                 st.markdown(
-                    '<h4 class="ta-h4">How to take</h4><dl class="ta-facts">'
+                    t('<h4 class="ta-h4">How to take</h4><dl class="ta-facts">'
                     + fact("Dose", ui.esc(med.dose or ui.MISSING), "dose" in med.unclear_fields)
                     + fact("Form", ui.esc(form or "Not stated in the text"))
                     + fact("How often", ui.esc(ui.frequency_label(med))
@@ -138,7 +142,7 @@ if ui.need_plan():
                     + fact("Times", chips, not times and not med.as_needed)
                     + fact("Which days", ui.esc(day_text), not wd)
                     + fact("With food", ui.esc(ui.food_label(med.food) or ui.MISSING), "food" in med.unclear_fields)
-                    + "</dl>",
+                    + "</dl>"),
                     unsafe_allow_html=True,
                 )
             with right:
@@ -156,62 +160,66 @@ if ui.need_plan():
                     rows_c += fact("Last day", "No end date written")
                 else:
                     rows_c += fact("Last day", ui.MISSING, True)
-                st.markdown(f'<h4 class="ta-h4">Course</h4><dl class="ta-facts course">{rows_c}</dl>',
+                st.markdown(t(f'<h4 class="ta-h4">Course</h4><dl class="ta-facts course">{rows_c}</dl>'),
                             unsafe_allow_html=True)
                 if course["state"] == "active":
                     st.progress(course["day"] / course["total"],
-                                text=f"{course['left']} day" + ("" if course["left"] == 1 else "s")
-                                + " left, including today")
+                                text=t(f"{course['left']} day" + ("" if course["left"] == 1 else "s")
+                                + " left, including today"))
                 elif course["state"] == "upcoming":
-                    st.caption(f"Starts on {ui.fmt_date(course['start'])}.")
+                    st.caption(t(f"Starts on {ui.fmt_date(course['start'])}."))
                 elif course["state"] == "finished":
-                    st.caption("The written number of days is over. Ask your doctor before stopping or continuing.")
+                    st.caption(t("The written number of days is over. Ask your doctor before stopping or continuing."))
 
             if unclear:
-                st.warning(f"Not clear: {', '.join(unclear)}. {ui.UNCLEAR_MSG}", icon="⚠️")
+                st.warning(t(f"Not clear: {', '.join(unclear)}. {ui.UNCLEAR_MSG}"), icon="⚠️")
             if ui.is_irregular_interval(med):
-                st.warning(ui.IRREGULAR_MSG, icon="⚠️")
+                st.warning(t(ui.IRREGULAR_MSG), icon="⚠️")
             if err:
-                st.error(err)
-            st.markdown(f'<p class="ta-source">Line in the summary: {ui.esc(med.raw_line)}</p>'
-                        f'<p class="ta-note">{ui.DOCTOR_NOTE}</p>', unsafe_allow_html=True)
+                st.error(t(err))
+            st.markdown(t(f'<p class="ta-source">Line in the summary: {ui.esc(med.raw_line)}</p>'
+                        f'<p class="ta-note">{ui.DOCTOR_NOTE}</p>'), unsafe_allow_html=True)
 
-            with st.expander("Change times, days or duration"):
+            with st.expander(t("Change times, days or duration")):
                 tk, dk, wk = ui.times_key(med), ui.days_key(med), ui.weekdays_key(med)
                 st.session_state.setdefault(tk, ", ".join(times) if not err else "")
                 st.session_state.setdefault(dk, med.duration_days)
                 st.session_state.setdefault(wk, list(med.weekdays))
-                st.text_input("Times (separate with commas, example: 08:00, 20:00)",
+                st.text_input(t("Times (separate with commas, example: 08:00, 20:00)"),
                               key=ui.bind(tk, ""), on_change=ui.sync, args=(tk,),
-                              placeholder="No time in the text; enter the time your doctor told you")
-                st.multiselect("Which days", list(range(7)), format_func=lambda d: ui.WEEKDAYS[d],
+                              placeholder=t("No time in the text; enter the time your doctor told you"))
+                st.multiselect(t("Which days"), list(range(7)), format_func=ui.weekday_name,
                                key=ui.bind(wk, list(range(7))), on_change=ui.sync, args=(wk,))
-                st.number_input("Number of days (for the calendar)", min_value=1, max_value=365, step=1,
+                st.number_input(t("Number of days (for the calendar)"), min_value=1, max_value=365, step=1,
                                 key=ui.bind(dk, None), on_change=ui.sync, args=(dk,),
-                                placeholder="Enter the number of days")
+                                placeholder=t("Enter the number of days"))
                 if med.source == "manual":
-                    st.button("Remove this medicine from the plan", key=f"rm_{med.uid}",
+                    st.button(t("Remove this medicine from the plan"), key=f"rm_{med.uid}",
                               on_click=remove_manual_med, args=(med.uid,))
 
-    st.subheader("Add a medicine")
-    st.write("You can add a medicine your doctor told you about that is not in the summary. "
-             "It is shown as \"Medicine added by you\" and is not saved anywhere.")
+    st.subheader(t("Add a medicine"))
+    st.write(t("You can add a medicine your doctor told you about that is not in the summary. "
+             "It is shown as \"Medicine added by you\" and is not saved anywhere."))
     with st.form("add_med", clear_on_submit=False, border=True):
-        st.text_input("Medicine name", key="new_name")
-        st.text_input("Dose (example: 500 mg, 1 tablet)", key="new_dose")
-        st.text_input("Times (example: 08:00, 20:00)", key="new_times")
-        st.number_input("Number of days", min_value=1, max_value=365, step=1, value=None, key="new_days",
-                        placeholder="Leave empty if you do not know")
-        st.selectbox("With food", FOODS, key="new_food")
-        st.form_submit_button("Add medicine", on_click=add_manual_med)
+        st.selectbox(t(f"Medicine name (search {len(MEDICINE_NAMES)} names, or type your own)"), MEDICINE_NAMES,
+                     index=None, key="new_name", accept_new_options=True,
+                     placeholder=t("Start typing, for example Parol"))
+        st.caption(t("The list only helps with spelling. It is not a recommendation and holds no dose information."))
+        st.selectbox(t("Form"), MED_FORMS, key="new_form", format_func=t)
+        st.text_input(t("Dose (example: 500 mg, 1 tablet)"), key="new_dose")
+        st.text_input(t("Times (example: 08:00, 20:00)"), key="new_times")
+        st.number_input(t("Number of days"), min_value=1, max_value=365, step=1, value=None, key="new_days",
+                        placeholder=t("Leave empty if you do not know"))
+        st.selectbox(t("With food"), FOODS, key="new_food", format_func=t)
+        st.form_submit_button(t("Add medicine"), on_click=add_manual_med)
     msg = st.session_state.pop("add_msg", None)
     if msg:
-        getattr(st, msg[0])(msg[1])
+        getattr(st, msg[0])(t(msg[1]))
 
-    st.subheader("Follow-up")
+    st.subheader(t("Follow-up"))
     if result.control_date:
-        st.markdown(f"Your follow-up appointment: **{ui.esc(ui.control_label(result))}**")
+        st.markdown(t(f"Your follow-up appointment: **{ui.esc(ui.control_label(result))}**"))
     elif result.control_text:
-        st.markdown(f"Follow-up: **{ui.esc(ui.control_label(result))}**. Ask your doctor for the exact date.")
+        st.markdown(t(f"Follow-up: **{ui.esc(ui.control_label(result))}**. Ask your doctor for the exact date."))
     else:
-        st.warning(f"No follow-up date was found in the summary. {ui.UNCLEAR_MSG}", icon="⚠️")
+        st.warning(t(f"No follow-up date was found in the summary. {ui.UNCLEAR_MSG}"), icon="⚠️")

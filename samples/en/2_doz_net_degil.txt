@@ -1,0 +1,13 @@
+DISCHARGE SUMMARY (made-up sample text, not a real patient)
+Patient: Mehmet Örnek, 71 years old
+Diagnosis: Worsening of heart failure
+The swelling in the legs went down with water-pill (diuretic) treatment.
+
+Discharge medicines:
+1. Coraspin 1x1, ongoing
+2. Ramipril 5 mg, 30 days
+3. Lasix 40 mg morning-evening after eating, 10 days
+4. Coumadin 5 mg half or 1 tablet in the evenings, according to the INR result
+5. Ventolin 2 puffs when needed
+
+Follow-up: cardiology outpatient clinic check-up in 2 weeks.

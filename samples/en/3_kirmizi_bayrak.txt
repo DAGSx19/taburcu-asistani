@@ -1,0 +1,14 @@
+DISCHARGE SUMMARY (made-up sample text, not a real patient)
+Patient: Zeynep Örnek, 58 years old
+Diagnosis: Transient ischaemic attack, high blood pressure
+Discharged after imaging, with her treatment adjusted.
+
+Discharge medicines:
+1. Ecopirin 100 mg once a day at midday, after meals, 90 days
+2. Atorvastatin 40 mg once a day in the evening with a meal, 90 days
+3. Amlodipin 5 mg once a day in the morning after eating, 90 days
+
+WARNING: If speech problems, weakness in an arm or leg, drooping of the face, CHEST PAIN,
+PALPITATIONS or loss of consciousness occur, go to the emergency department without waiting.
+
+Follow-up: 10.12.2026 Neurology outpatient clinic.

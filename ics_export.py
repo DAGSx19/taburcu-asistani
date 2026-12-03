@@ -50,6 +50,11 @@ def fold_line(line: str) -> str:
     return "\r\n".join(out)
 
 
+def _t(text):
+    from i18n import t
+    return t(text)
+
+
 def _uid() -> str:
     return f"{uuid.uuid4()}@taburcu-asistani"
 
@@ -81,13 +86,13 @@ def _dose_events(item, start_date: date, stamp: str, alarm_minutes: int = 0):
             rrule = (f"RRULE:FREQ=WEEKLY;BYDAY={','.join(BYDAY[d] for d in weekdays)};"
                      f"UNTIL={until.strftime('%Y%m%dT%H%M%SZ')}")
         start = datetime.combine(first_day, datetime.min.time()).replace(hour=hh, minute=mm)
-        summary = f"Medicine: {item['name'] or 'Medicine'}"
+        summary = _t(f"Medicine: {item['name'] or _t('Medicine')}")
         if item.get("dose"):
             summary += f" {item['dose']}"
         desc_parts = []
         if item.get("food"):
-            desc_parts.append(f"With food: {item['food']}")
-        desc_parts.append(DISCLAIMER)
+            desc_parts.append(_t(f"With food: {_t(item['food'])}"))
+        desc_parts.append(_t(DISCLAIMER))
         description = "\n".join(desc_parts)
         lines += [
             "BEGIN:VEVENT",
@@ -145,8 +150,8 @@ def build_ics(items, start_date: date, control_date: date | None = None, now=Non
             f"DTSTAMP:{stamp}",
             f"DTSTART;VALUE=DATE:{control_date.strftime('%Y%m%d')}",
             f"DTEND;VALUE=DATE:{(control_date + timedelta(days=1)).strftime('%Y%m%d')}",
-            f"SUMMARY:{escape_text('Follow-up appointment')}",
-            f"DESCRIPTION:{escape_text('Follow-up date written in the discharge summary. ' + DISCLAIMER)}",
+            f"SUMMARY:{escape_text(_t('Follow-up appointment'))}",
+            f"DESCRIPTION:{escape_text(_t('Follow-up date written in the discharge summary.') + ' ' + _t(DISCLAIMER))}",
             "END:VEVENT",
         ]
     lines.append("END:VCALENDAR")

@@ -74,8 +74,11 @@ LABELS_EN = {
 
 
 def display_label(label: str) -> str:
-    """'shortness of breath (nefes darlığı)'."""
-    return f"{LABELS_EN.get(label, label)} ({label})"
+    """'shortness of breath (nefes darlığı)'; in the Turkish interface just the Turkish words."""
+    import i18n
+    if i18n.LANG == "tr":
+        return label
+    return f"{i18n.t(LABELS_EN.get(label, label))} ({label})"
 
 
 def find_red_flags(text: str) -> list[str]:

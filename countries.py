@@ -62,3 +62,21 @@ def normalize_phone(raw: str, country: Country):
     if not (lo <= len(digits) <= hi):
         return None, f"The phone number is not valid. Example for {country.name}: {country.example}"
     return country.dial + digits, None
+
+
+_MAPS = "https://www.google.com/maps/search/?"
+
+
+def nearby_links(country: Country):
+    """Map searches for the nearest hospital and pharmacy.
+
+    Only a search phrase goes into the link; the app sends nothing itself. The map
+    site, opened by the user, may ask for their location in the browser.
+    """
+    from urllib.parse import urlencode
+    if country.code == "TR":
+        phrases = ["en yakın hastane", "nöbetçi eczane"]
+    else:
+        phrases = ["hospital near me", "pharmacy near me"]
+    labels = ["🏥 Nearest hospital", "💊 Nearest pharmacy" + (" on duty (nöbetçi)" if country.code == "TR" else "")]
+    return [(label, _MAPS + urlencode({"api": "1", "query": q})) for label, q in zip(labels, phrases)]

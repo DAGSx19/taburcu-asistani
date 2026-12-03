@@ -1,6 +1,8 @@
 """Page: paste the discharge summary and build the plan."""
 import streamlit as st
 
+from i18n import t
+
 import ui
 from parser import MAX_INPUT_CHARS, parse_discharge
 from redflags import find_red_flags
@@ -67,28 +69,38 @@ def build_plan():
         "success", f"Your plan is ready: {len(result.medications)} medicine(s) found.{skipped_note}{note}")
 
 
-st.title("Turn your discharge summary into a simple plan")
+st.title(t("Turn your discharge summary into a simple plan"))
 st.write(
-    "Paste the discharge summary your doctor wrote (in Turkish) below. The app only reads this text: "
-    "it adds no new information and never guesses an unclear dose. Your text is not saved anywhere."
+    t("Paste the discharge summary your doctor wrote (in Turkish) below. The app only reads this text: "
+    "it adds no new information and never guesses an unclear dose. Your text is not saved anywhere.")
 )
 
-st.subheader("1. Paste the text")
-st.selectbox("You can also choose a ready-made sample to try", [OWN_TEXT, *SAMPLES],
-             key=ui.bind("sample", OWN_TEXT), on_change=load_sample)
-st.text_area("Discharge summary", key=ui.bind("doc_text", ""), on_change=ui.sync, args=("doc_text",),
-             height=280, placeholder="Example (in Turkish): Metformin 1000 mg günde 2 kez yemekten sonra, 30 gün\n(Metformin 1000 mg twice a day after meals, 30 days)")
+st.subheader(t("1. Paste the text"))
+st.selectbox(t("You can also choose a ready-made sample to try"), [OWN_TEXT, *SAMPLES],
+             key=ui.bind("sample", OWN_TEXT), on_change=load_sample, format_func=t)
+st.text_area(t("Discharge summary"), key=ui.bind("doc_text", ""), on_change=ui.sync, args=("doc_text",),
+             height=280, placeholder=t("Example (in Turkish): Metformin 1000 mg günde 2 kez yemekten sonra, 30 gün\n(Metformin 1000 mg twice a day after meals, 30 days)"))
+_sample = st.session_state.get("sample")
+if _sample in SAMPLES:
+    st.caption(t("The sample is in Turkish because the app reads Turkish discharge summaries."))
+    with st.expander(t("English translation of this sample")):
+        try:
+            _en = (ui.APP_DIR / "samples" / "en" / SAMPLES[_sample]).read_text(encoding="utf-8")
+        except OSError:
+            _en = ""
+        st.markdown(t('<div class="ta-translation">' + ui.esc(_en).replace("\n", "<br>") + "</div>"),
+                    unsafe_allow_html=True)
 
-st.subheader("2. Choose the date you start your medicines")
-st.date_input("Start date", key=ui.bind("start_date", ui.today()), on_change=ui.sync,
+st.subheader(t("2. Choose the date you start your medicines"))
+st.date_input(t("Start date"), key=ui.bind("start_date", ui.today()), on_change=ui.sync,
               args=("start_date",), format=ui.DATE_FORMAT)
 
-st.subheader("3. Create the plan")
-st.button("Create plan", type="primary", on_click=build_plan)
+st.subheader(t("3. Create the plan"))
+st.button(t("Create plan"), type="primary", on_click=build_plan)
 
 msg = st.session_state.pop("plan_msg", None)
 if msg:
-    getattr(st, msg[0])(msg[1])
+    getattr(st, msg[0])(t(msg[1]))
 
 unreadable = st.session_state.get("unreadable") or []
 other_lines = st.session_state.get("other_lines") or []
@@ -96,29 +108,29 @@ other_lines = st.session_state.get("other_lines") or []
 plan = ui.get_plan()
 if plan:
     if plan["text"] != st.session_state.get("doc_text"):
-        st.info("The text has changed. Press \"Create plan\" again to update your plan.")
+        st.info(t("The text has changed. Press \"Create plan\" again to update your plan."))
     if plan["red_flags"]:
         ui.sos_box(plan["red_flags"])
-    st.write("What would you like to do next?")
+    st.write(t("What would you like to do next?"))
     c1, c2, c3 = st.columns(3)
-    c1.page_link(ui.PAGES["bugun"], label="What do I take today?", icon="☀️")
-    c2.page_link(ui.PAGES["ilaclar"], label="List of my medicines", icon="💊")
-    c3.page_link(ui.PAGES["hatirlatici"], label="Set up reminders", icon="⏰")
+    c1.page_link(ui.PAGES["bugun"], label=t("What do I take today?"), icon="☀️")
+    c2.page_link(ui.PAGES["ilaclar"], label=t("List of my medicines"), icon="💊")
+    c3.page_link(ui.PAGES["hatirlatici"], label=t("Set up reminders"), icon="⏰")
 
 if unreadable:
-    st.subheader("These lines could not be read")
-    st.write("These lines were not added to the plan. If they contain medicine information, ask your doctor "
+    st.subheader(t("These lines could not be read"))
+    st.write(t("These lines were not added to the plan. If they contain medicine information, ask your doctor "
              "or pharmacist, or rewrite the line in Turkish like \"Parol 500 mg günde 3 kez tok karnına, 5 gün\" "
-             "(Parol 500 mg 3 times a day after eating, 5 days).")
+             "(Parol 500 mg 3 times a day after eating, 5 days)."))
     with st.container(border=True, key="unreadable_box"):
         for u in unreadable:
-            st.markdown(f'<p class="ta-source">{ui.esc(u.line)}</p>'
-                        f'<p class="ta-unread-reason">{ui.esc(u.reason)}</p>', unsafe_allow_html=True)
+            st.markdown(t(f'<p class="ta-source">{ui.esc(u.line)}</p>'
+                        f'<p class="ta-unread-reason">{ui.esc(u.reason)}</p>'), unsafe_allow_html=True)
 
 if other_lines:
-    with st.expander(f"Other lines in your summary ({len(other_lines)}), not medicine instructions"):
-        st.write("These lines (titles, notes, diagnosis) do not look like medicine instructions, so they "
+    with st.expander(t(f"Other lines in your summary ({len(other_lines)}), not medicine instructions")):
+        st.write(t("These lines (titles, notes, diagnosis) do not look like medicine instructions, so they "
                  "are not part of the plan. Check them yourself; if one of them is a medicine, write it on "
-                 "its own line with its dose and how often to take it.")
+                 "its own line with its dose and how often to take it."))
         for line in other_lines:
-            st.markdown(f'<p class="ta-source">{ui.esc(line)}</p>', unsafe_allow_html=True)
+            st.markdown(t(f'<p class="ta-source">{ui.esc(line)}</p>'), unsafe_allow_html=True)

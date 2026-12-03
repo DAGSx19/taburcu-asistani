@@ -4,13 +4,13 @@ A small competition prototype that turns a hospital discharge summary written by
 
 > **This app is not medical advice. Make your decisions together with your doctor.**
 >
-> The user interface is in English. The discharge summaries the app reads, and the sample texts, are in Turkish; the parsing rules are written for Turkish text.
+> The interface is available in **English, Turkish and German** (⚙️ Settings → Language; "Automatic" follows the chosen country). The discharge summaries the app reads, and the sample texts, are in Turkish; the parsing rules are written for Turkish text. Each sample has an English translation under the text box.
 
 - It does not diagnose and adds no new medical information; it only interprets the text you enter.
 - It **never guesses** a dose, frequency or duration that is unclear in the text; it shows a yellow warning instead.
 - **It does not invent times:** a frequency such as "günde 2 kez" (twice a day) never becomes clock times. Times are shown only when the text writes them (`08:00`, `saat 9'da`), names a single time of day (`akşamları` → 21:00), or gives an interval that divides 24 (`8 saatte bir` → starting at 08:00). The user can enter the time for a medicine that has none.
 - **It does not skip lines silently:** every line that looks like a medicine instruction (a dose unit, "günde 2 kez", "8 saatte bir", "tok karnına", a clock time, or a bare medicine-like name) but cannot be read is shown, with the reason, under "These lines could not be read". A line that seems to contain more than one medicine is not added to the plan; it is shown there too. Titles, patient and diagnosis lines are listed in a collapsed "Other lines in your summary" box.
-- It runs fully locally: no external API, internet connection, login or database.
+- It runs fully locally: no external API, internet connection, login or database. The only links that leave the app are the **Nearest hospital / pharmacy** buttons on the Emergency page: they open a map search ("en yakın hastane", "nöbetçi eczane", or "hospital near me") in the user's own browser when the user taps them; the app itself sends nothing.
 - The entered text is not written to disk or logged (it lives only in the memory of the open browser session). Streamlit usage statistics are turned off in `.streamlit/config.toml`.
 
 ## Installation (about 2 minutes)
@@ -54,11 +54,18 @@ Switch pages from the top menu (on phones, from the buttons at the top of the pa
 | ☀️ Today | Four compartments, like a pill organizer: Morning, Midday, Evening, Night. The next medicine is shown in large type, and each dose has a **Taken** checkbox. Medicines whose number of days is not written are marked **Duration unclear**. A day-by-day plan for the next 7 days is shown at the bottom. |
 | 💊 My medicines | A summary strip (medicines, timed doses today, how many need attention, follow-up visit), a "Your day at a glance" table (morning / midday / evening / night) and a filter for medicines that need attention. Each medicine card has **How to take** (dose, form such as tablet or syrup only if the text names it, how often, times, which days, relation to food) and **Course** (how long, first day, last day, "Day X of N" and days left; no end date is guessed), plus the original line from the summary. Unclear information is marked in yellow. Times, number of days and weekdays can be changed here. A medicine that is not in the summary can be added under **Add a medicine** (it is shown as "Medicine added by you"). |
 | ⏰ Reminders | Downloads a calendar file (.ics). Every medicine that will go into the calendar is listed with its source line; the download button stays disabled until **I have checked the information** is ticked. The confirmation resets whenever the plan, times or medicines change. Medicines without a time or number of days, and intervals that do not divide 24 (e.g. every 5 hours), are not added to the calendar, and the reason is shown. Relative follow-up dates such as "2 hafta sonra" (in 2 weeks) are not added either; a warning is shown. |
-| 🚨 Emergency | If the summary contains any of the listed warning-sign words, a 112 warning is shown; signs are shown in English and Turkish, e.g. "chest pain (göğüs ağrısı)". Otherwise it says "None of the listed warning-sign words were found in this text. This is not a guarantee."; the 112 warning and the **Call 112** button are always visible. You can add family members' numbers and call them with one tap. |
+| 🖨️ Print & share | **Questions for my doctor**: one question for every unclear point (dose, frequency, time, duration, food, follow-up date, unreadable lines). A **printable one-page chart** (medicine × morning/midday/evening/night, with a tick column and the questions) to download and print. A **QR code** a relative can scan to see the plan as text (drawn on the device by `qr.py`; nothing is uploaded). **Read aloud** with the browser's own speech engine (no online service). |
+| 🚨 Emergency | If the summary contains any of the listed warning-sign words, a 112 warning is shown; signs are shown in English and Turkish, e.g. "chest pain (göğüs ağrısı)". Otherwise it says "None of the listed warning-sign words were found in this text. This is not a guarantee."; the 112 warning and the **Call 112** button are always visible. You can add family members' numbers and call them with one tap. **Nearest hospital** and **Nearest pharmacy (on duty)** buttons open a map search. |
 
 **Country:** the selector at the top of every page sets the emergency number used in all warnings and in the **Call** button (e.g. Türkiye 112, United States 911, United Kingdom 999, Australia 000), and how family phone numbers are read: a local number is converted to international form with that country's calling code (e.g. `0555 000 00 00` → `+905550000000`); a number starting with `+` is kept as typed. The table lives in `countries.py` (15 countries, no external data). Times in the calendar file always use the Europe/Istanbul time zone.
 
 Plans, manually added medicines, "Taken" marks and family numbers are kept only in memory while the browser is open; nothing is saved, and they are cleared when the page is reloaded.
+
+**Settings** (⚙️ at the top right): Large text, Country, Language and **Relaxing music**. The music is a soft ambient pad that the app synthesises itself with the Python standard library (`music.py`); nothing is downloaded, and it is off by default.
+
+**Adding a medicine:** the name field searches a built-in list of about 200 medicine names common in Turkey (`medicines.py`, names only, no doses or advice), and any other name can be typed in. You can also pick the form (tablet, syrup, inhaler...).
+
+**Eating and daily life** (Today page): first what the summary itself says (each medicine's relation to food, and any diet lines such as "tuzsuz diyet"), then a collapsed box of five general tips clearly labelled "General tips (not medical advice)". They are not about any illness or medicine (e.g. eat at regular times; follow your doctor's limits for salt, sugar or fluids; ask before starting supplements), so the app still adds no disease- or drug-specific medical information.
 
 Accessibility: the **Atkinson Hyperlegible Next** typeface, designed for low-vision readers, ships with the app (`static/`, SIL OFL licence; no internet needed). The **Large text** switch at the top enlarges all text. Colours are high-contrast, and each time of day (morning, midday, evening, night) uses the same colour on every page.
 
@@ -82,8 +89,13 @@ If you press **Create plan** with empty or unrecognised text, the app does not c
 
 | File | Role |
 |---|---|
-| `app.py` | Entry point: page menu, top and bottom disclaimer, Large text switch |
-| `views/` | Pages: `ozet.py` (Enter summary), `bugun.py` (Today), `ilaclar.py` (My medicines), `hatirlatici.py` (Reminders), `acil.py` (Emergency) |
+| `app.py` | Entry point: interface language, page menu, top and bottom disclaimer, ⚙️ Settings, music player |
+| `views/` | Pages: `ozet.py` (Enter summary), `bugun.py` (Today), `ilaclar.py` (My medicines), `hatirlatici.py` (Reminders), `paylas.py` (Print & share), `acil.py` (Emergency) |
+| `i18n.py`, `i18n_data.py` | Interface translations. The code is written in English; `t()` looks each text up in a table of (English, Turkish, German). Texts with values use templates (`"Day {} of {}"` → `"{1} günün {0}. günü"`); in HTML only the visible text between tags is translated; anything missing stays in English. Medical warnings are translated word for word. |
+| `share.py` | Questions for the doctor, the printable chart, the plain-text plan for QR / read aloud, diet lines from the summary and the general tips |
+| `qr.py` | A small QR code encoder (byte mode, error correction M) written with the standard library, so no extra dependency is needed; drawn as SVG |
+| `music.py` | Synthesises the relaxing music as a seamless WAV loop (standard library only) |
+| `medicines.py` | The searchable list of medicine names for "Add a medicine" |
 | `ui.py` | Shared styling (CSS), session state that survives page switches, display helpers |
 | `parser.py` | Uses regular expressions to find, in each line, units (`mg`, `ml`, `tablet`, `kapsül`, `puf`...), `günde X kez`, `X saatte bir`, `3x1`, `sabah-akşam`, `X gün / hafta`, relation to food (`tok`, `aç`, `yemekten sonra`, `yemekle`) and the follow-up date. The medicine name is the word just before the dose (dosage-form words such as `tablet` or `inhaler` are skipped). Missing fields stay `None` and are added to `unclear_fields`. |
 | `schedule.py` | Never invents times; only turns what the text says into clock times: written times, a single time of day (morning 09:00, midday 14:00, evening 21:00, night 22:00) and intervals that divide 24 (1, 2, 3, 4, 6, 8, 12 hours; starting at 08:00). Gives no times for intervals such as 5 or 7 hours. Sorts times into the time-of-day compartments. |
@@ -91,8 +103,8 @@ If you press **Create plan** with empty or unrecognised text, the app does not c
 | `ics_export.py` | RFC 5545 calendar (Europe/Istanbul, CRLF, 75-octet line folding, text escaping). One repeating event with a reminder for each dose time. |
 | `countries.py` | Built-in country table: emergency numbers, calling codes and phone number lengths; turns a typed phone number into an international `tel:` link. |
 | `.streamlit/config.toml` | Colour theme and typeface; usage statistics and the first-run e-mail prompt are off; the app is served on this computer only. |
-| `samples/` | 3 made-up Turkish discharge summaries |
-| `tests/` | pytest tests (parsing, times, red flags, .ics, countries, all pages) |
+| `samples/` | 3 made-up Turkish discharge summaries; `samples/en/` has their English translations |
+| `tests/` | pytest tests (parsing, times, red flags, .ics, countries, QR code, translations, all pages in English, Turkish and German) |
 
 ### Deliberate safety rules
 
@@ -112,4 +124,7 @@ If you press **Create plan** with empty or unrecognised text, the app does not c
 - The medicine name must come before the dose (in `500 mg Parol` the name is not found and a warning is shown).
 - Lines containing "kontrol" are read as follow-up information, not as medicines.
 - The country table is small and hand-made; check the emergency number for your country before relying on it.
+- The medicine name list is hand-made and not complete; it only helps with spelling.
+- Read aloud depends on the voices installed in the browser / operating system; a browser without a Turkish or German voice may read with another voice.
+- Nearest hospital / pharmacy needs an internet connection in the browser (the rest of the app does not).
 - The red-flag check is keyword-based and does not understand negation ("göğüs ağrısı yok", no chest pain), so it errs on the side of caution.

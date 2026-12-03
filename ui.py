@@ -5,6 +5,9 @@ from pathlib import Path
 
 import streamlit as st
 
+import i18n
+from i18n import t
+
 import countries
 from schedule import build_times, format_times, is_irregular_interval, parse_times_text
 
@@ -159,6 +162,15 @@ h3.ta-h3 { margin-top: 1.4rem; }
   .ta-grid span.ta-chip { padding: 0 .3rem; font-size: .8rem; border-width: 1.5px; margin: 0 0 .15rem; } }
 @media (max-width: 640px) { .ta-facts, .ta-facts.course { grid-template-columns: 6.5rem 1fr; gap: .3rem .6rem; } }
 
+/* Top bar with the settings button */
+.st-key-topbar { margin: -.4rem 0 .4rem; gap: .8rem; }
+.ta-topinfo { color: var(--muted); font-size: .95rem; }
+.st-key-musicbar { max-width: 22rem; margin-left: auto; }
+.ta-translation { font-size: .95rem; color: var(--ink); line-height: 1.6; }
+
+ol.ta-questions li { margin-bottom: .5rem; font-weight: 600; }
+.ta-qr svg { width: 260px; height: 260px; border: 2px solid var(--line); border-radius: 12px; }
+
 /* Emergency */
 .ta-sos { background: var(--danger-bg); border: 3px solid var(--danger); border-radius: 16px; padding: 1.2rem 1.4rem; color: var(--danger); }
 .ta-sos strong { display: block; font-size: 1.45rem; line-height: 1.3; }
@@ -174,7 +186,7 @@ _SLOT_RULE = (".st-key-slot_{k} {{ background: var(--{k}-bg); border-top: 12px s
 def inject_css(large_text: bool):
     rules = "\n".join(_SLOT_RULE.format(k=k) for k in SLOT_ICONS)
     css = CSS.replace("__BASE__", "22" if large_text else "18").replace("__SLOT_RULES__", rules)
-    st.markdown(css, unsafe_allow_html=True)
+    st.markdown(t(css), unsafe_allow_html=True)
 
 
 def esc(value) -> str:
@@ -183,7 +195,7 @@ def esc(value) -> str:
 
 
 def disclaimer():
-    st.markdown(f'<div class="ta-disclaimer" role="note">⚠️ {DISCLAIMER}</div>', unsafe_allow_html=True)
+    st.markdown(t(f'<div class="ta-disclaimer" role="note">⚠️ {DISCLAIMER}</div>'), unsafe_allow_html=True)
 
 
 # --- session state that survives page switches -------------------------------------
@@ -222,8 +234,26 @@ def now_hhmm() -> str:
     return datetime.now(ISTANBUL).strftime("%H:%M")
 
 
+MONTHS_TR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim",
+             "Kasım", "Aralık"]
+WEEKDAYS_TR = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
+MONTHS_DE = ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."]
+WEEKDAYS_DE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+
+
+def weekday_name(n: int) -> str:
+    return {"tr": WEEKDAYS_TR, "de": WEEKDAYS_DE}.get(i18n.LANG, WEEKDAYS)[n]
+
+
 def fmt_date(d: date, weekday: bool = True) -> str:
-    """'Tuesday, Dec 15, 2026' (or 'Dec 15, 2026')."""
+    """'Tuesday, Dec 15, 2026' / '15 Aralık 2026, Salı' / 'Dienstag, 15. Dez. 2026'."""
+    lang = i18n.LANG
+    if lang == "tr":
+        text = f"{d.day} {MONTHS_TR[d.month - 1]} {d.year}"
+        return f"{text}, {WEEKDAYS_TR[d.weekday()]}" if weekday else text
+    if lang == "de":
+        text = f"{d.day}. {MONTHS_DE[d.month - 1]} {d.year}"
+        return f"{WEEKDAYS_DE[d.weekday()]}, {text}" if weekday else text
     text = f"{MONTHS[d.month - 1]} {d.day}, {d.year}"
     return f"{WEEKDAYS[d.weekday()]}, {text}" if weekday else text
 
@@ -373,9 +403,9 @@ def need_plan() -> bool:
     """Show an empty state when no plan exists yet. Returns True if a plan exists."""
     if get_plan() is not None:
         return True
-    st.info("There is no plan yet. Enter your discharge summary first and your plan will appear here.")
+    st.info(t("There is no plan yet. Enter your discharge summary first and your plan will appear here."))
     if "ozet" in PAGES:
-        st.page_link(PAGES["ozet"], label="Enter my discharge summary", icon="📝")
+        st.page_link(PAGES["ozet"], label=t("Enter my discharge summary"), icon="📝")
     return False
 
 
@@ -383,7 +413,41 @@ def sos_box(red_flags):
     from redflags import display_label, emergency_message
     found = ", ".join(display_label(f) for f in red_flags)
     st.markdown(
-        f'<div class="ta-sos" role="alert"><strong>🚨 {emergency_message(country().emergency)}</strong>'
-        f"<p>Warning signs mentioned in your discharge summary: <b>{esc(found)}</b></p></div>",
+        t(f'<div class="ta-sos" role="alert"><strong>🚨 {emergency_message(country().emergency)}</strong>'
+        f"<p>Warning signs mentioned in your discharge summary: <b>{esc(found)}</b></p></div>"),
         unsafe_allow_html=True,
     )
+
+
+def plan_rows():
+    """One row per medicine for the chart, QR and read-aloud (effective times after edits)."""
+    from schedule import SLOTS, course_info, slot_for_time
+    rows = []
+    for med in plan_meds():
+        times, days, err = med_schedule(med)
+        times = [] if err else times
+        if days:
+            how_long = t(f"{days} day" + ("" if days == 1 else "s"))
+            c = course_info(start_date(), today(), days, med.duration_text)
+            how_long += t(f" (until {fmt_date(c['end'], weekday=False)})")
+        else:
+            how_long = t(duration_label(med.duration_text))
+        rows.append({
+            "name": t(med_label(med)), "dose": med.dose, "times": times,
+            "by_slot": [[t for t in times if slot_for_time(t) == k] for k, _ in SLOTS],
+            "food": t(food_label(med.food)), "how_long": how_long,
+        })
+    return rows
+
+
+def questions():
+    from share import doctor_questions
+    plan = get_plan()
+    return doctor_questions(plan_meds(), plan["result"], st.session_state.get("unreadable") or [],
+                            unclear_labels, is_irregular_interval)
+
+
+def read_aloud(text: str, height: int = 64):
+    import streamlit.components.v1 as components
+    from share import speech_html
+    components.html(speech_html(text, i18n.SPEECH[i18n.LANG], t("🔊 Read aloud"), t("Stop")), height=height)

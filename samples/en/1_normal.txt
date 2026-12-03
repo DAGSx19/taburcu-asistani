@@ -1,0 +1,12 @@
+DISCHARGE SUMMARY (made-up sample text, not a real patient)
+Patient: Ayşe Örnek, 64 years old
+Diagnosis: Community-acquired pneumonia, type 2 diabetes
+During the hospital stay she was given antibiotics through a vein; her general condition improved.
+
+Discharge medicines:
+1. Augmentin 1000 mg 2x1, at 08:00 and 20:00, after eating, 7 days
+2. Metformin 1000 mg twice a day at 09:00 and 21:00, after meals, 30 days
+3. Pantoprazol 40 mg once a day in the morning on an empty stomach, 14 days
+4. Parol 500 mg every 6 hours after eating, 5 days
+
+Follow-up: come to the Chest Diseases outpatient clinic for a check-up on 15.12.2026.

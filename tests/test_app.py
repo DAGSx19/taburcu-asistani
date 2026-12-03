@@ -13,8 +13,10 @@ def _md(at):
     return "\n".join(m.value for m in at.markdown)
 
 
-def _new():
-    at = AppTest.from_file(APP, default_timeout=30).run()
+def _new(lang="en"):
+    at = AppTest.from_file(APP, default_timeout=30)
+    at.session_state["lang"] = lang  # tests check the English texts unless they say otherwise
+    at.run()
     assert not at.exception
     return at
 
@@ -35,7 +37,7 @@ def _go(at, page):
 
 def test_disclaimer_top_and_bottom_on_every_page():
     at = _plan("Sample 1: Normal discharge summary")
-    for page in ["ozet", "bugun", "ilaclar", "hatirlatici", "acil"]:
+    for page in ["ozet", "bugun", "ilaclar", "hatirlatici", "paylas", "acil"]:
         _go(at, page)
         assert _md(at).count(DISCLAIMER) == 2, page
 
@@ -238,14 +240,14 @@ def test_relative_control_warning():
 def test_add_manual_medication():
     at = _plan("Sample 1: Normal discharge summary")
     _go(at, "ilaclar")
+    at.selectbox(key="new_name").set_value("D vitamini")
     form_inputs = {t.label: t for t in at.text_input}
-    form_inputs["Medicine name"].input("Vitamin D")
     form_inputs["Times (example: 08:00, 20:00)"].input("10:00")
     at.button(key="FormSubmitter:add_med-Add medicine").click().run()
     assert not at.exception
-    assert "Vitamin D" in _md(at) and "Medicine added by you" in _md(at)
+    assert "D vitamini" in _md(at) and "Medicine added by you" in _md(at)
     _go(at, "bugun")
-    assert "Vitamin D" in _md(at)
+    assert "D vitamini" in _md(at)
 
 
 def test_weekdays_and_seven_day_table():
@@ -307,3 +309,81 @@ def test_medicine_page_filter_when_nothing_is_unclear():
     at.segmented_control(key="w_med_filter").set_value("Needs attention").run()
     assert not [m for m in at.markdown if 'class="ta-medhead"' in m.value]
     assert any("No medicine needs attention" in s.value for s in at.success)
+
+
+# Settings, music, nearby places, sample translation
+def test_settings_live_in_a_small_popover():
+    at = _new()
+    assert any("Settings" in str(p.proto) for p in at.get("popover"))
+    assert at.selectbox(key="w_country").value == "TR"
+    assert at.toggle(key="w_large_text").value is False
+
+
+def test_relaxing_music_is_off_by_default_and_plays_when_on():
+    at = _new()
+    assert len(at.get("audio")) == 0
+    at.toggle(key="w_music").set_value(True).run()
+    assert not at.exception
+    assert len(at.get("audio")) == 1
+
+
+def test_emergency_page_has_nearest_hospital_and_pharmacy_links():
+    at = _new()
+    _go(at, "acil")
+    labels = [b.proto.label for b in at.get("link_button")]
+    assert any("hospital" in l for l in labels) and any("pharmacy" in l for l in labels)
+
+
+def test_sample_shows_english_translation():
+    at = _new()
+    at.selectbox(key="w_sample").set_value("Sample 1: Normal discharge summary").run()
+    assert any(e.label.startswith("English translation") for e in at.expander)
+    assert "DISCHARGE SUMMARY" in _md(at)
+
+
+def test_share_page_questions_chart_qr():
+    at = _plan("Sample 2: Dose / frequency unclear")
+    _go(at, "paylas")
+    md = _md(at)
+    assert "How much Coraspin should I take each time?" in md
+    assert '<svg' in md and 'aria-label="QR code"' in md
+    assert len(at.get("download_button")) == 1
+
+
+def test_today_page_has_eating_section_from_text_and_labelled_tips():
+    at = _plan("Sample 1: Normal discharge summary")
+    _go(at, "bugun")
+    md = _md(at)
+    assert "Eating and daily life" in [h.value for h in at.subheader]
+    assert "Augmentin</b>: After eating" in md
+    assert any(e.label == "General tips (not medical advice)" for e in at.expander)
+
+
+def test_turkish_and_german_interfaces():
+    for lang, title, sample, button in [("tr", "İlaçlarım", "Örnek", "Planı oluştur"),
+                                        ("de", "Meine Medikamente", "Beispiel", "Plan erstellen")]:
+        at = _new(lang)
+        at.selectbox(key="w_sample").set_value("Sample 3: Contains red flags").run()
+        at.button[0].click().run()
+        assert not at.exception
+        for page in ["bugun", "ilaclar", "hatirlatici", "paylas", "acil"]:
+            _go(at, page)
+        _go(at, "ilaclar")
+        assert at.title[0].value == title
+        _go(at, "acil")
+        md = _md(at)
+        assert "112" in md
+    # Turkish interface shows the red-flag words in Turkish only
+    assert "göğüs ağrısı" in _md(_go(_plan_lang("tr"), "acil"))
+
+
+def _plan_lang(lang):
+    at = _new(lang)
+    at.selectbox(key="w_sample").set_value("Sample 3: Contains red flags").run()
+    at.button[0].click().run()
+    return at
+
+
+def test_language_defaults_to_country():
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert at.title[0].value == "Taburcu özetinizi basit bir plana dönüştürün"

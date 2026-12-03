@@ -1,0 +1,29 @@
+{
+  "about": "Held-out red-flag sentences v2 (the headline set). Made up, no real patients; written and labelled by hand by the author, and committed, BEFORE the rule changes (synonyms, negation) made after the first held-out evaluation. Same labelling rule as eval/dev/redflags.json.",
+  "cases": [
+    {"id": "VR01", "text": "Nefesiniz daralırsa beklemeden acile gelin.", "red_flag": true},
+    {"id": "VR02", "text": "Göğsünüzde ağrı hissederseniz 112'yi arayınız.", "red_flag": true},
+    {"id": "VR03", "text": "Ateşiniz 38'i geçerse acil servise başvurun.", "red_flag": true},
+    {"id": "VR04", "text": "Bayılırsanız ya da bayılacak gibi olursanız acile başvurun.", "red_flag": true},
+    {"id": "VR05", "text": "Kusmukta kan görürseniz acile gelin.", "red_flag": true},
+    {"id": "VR06", "text": "Ağzınızda kayma, konuşmada zorluk olursa 112'yi arayın.", "red_flag": true},
+    {"id": "VR07", "text": "Kol veya bacağınızda ani kuvvet kaybı olursa acile gelin.", "red_flag": true},
+    {"id": "VR08", "text": "Dışkınız katran gibi siyah olursa acile başvurun.", "red_flag": true},
+    {"id": "VR09", "text": "Kalbiniz çok hızlı atarsa acile başvurunuz.", "red_flag": true},
+    {"id": "VR10", "text": "Ameliyat yerinden kan gelirse acile gelin.", "red_flag": true},
+    {"id": "VR11", "text": "Bilinciniz bulanıklaşırsa yakınlarınız 112'yi arasın.", "red_flag": true},
+    {"id": "VR12", "text": "Şiddetli karın ağrınız olursa acile başvurun.", "red_flag": true},
+    {"id": "VR13", "text": "Nefes alırken zorlanırsanız acile gelin.", "red_flag": true},
+    {"id": "VR14", "text": "Göğüs ağrısı yoksa bile ani terleme ve nefes darlığı olursa acile gelin.", "red_flag": true},
+    {"id": "VF01", "text": "Göğüs ağrısı şikayeti olmayan hasta taburcu edildi.", "red_flag": false},
+    {"id": "VF02", "text": "Ateş yok, genel durumu iyi.", "red_flag": false},
+    {"id": "VF03", "text": "Hastada kanama gözlenmedi.", "red_flag": false},
+    {"id": "VF04", "text": "Nefes darlığı tarif etmiyor.", "red_flag": false},
+    {"id": "VF05", "text": "Bayılma atağı geçirmedi.", "red_flag": false},
+    {"id": "VF06", "text": "Bol su için ve dinlenin.", "red_flag": false},
+    {"id": "VF07", "text": "Çarpıntı şikayeti olmadı.", "red_flag": false},
+    {"id": "VF08", "text": "Ilık duş alabilirsiniz.", "red_flag": false},
+    {"id": "VF09", "text": "Yatışı süresince bilinci açıktı.", "red_flag": false},
+    {"id": "VF10", "text": "Pansuman için 3 gün sonra polikliniğe gelin.", "red_flag": false}
+  ]
+}

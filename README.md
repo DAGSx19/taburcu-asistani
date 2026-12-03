@@ -6,7 +6,7 @@ A small competition prototype that turns a hospital discharge summary written by
 
 A short demo (about 19 seconds): paste Sample 1 → Create plan → Today → tick one dose → My medicines. [Watch the demo GIF](docs/demo.gif)
 
-A narrated 3-minute walkthrough for the jury, with English captions, follows [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md): [docs/demo_video.mp4](docs/demo_video.mp4). The voice is a local text-to-speech model.
+A narrated 3-minute walkthrough for the jury, with English captions, follows [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md): [docs/demo_video.mp4](docs/demo_video.mp4). The narration was made with an ElevenLabs voice; the app itself uses no external service.
 
 ![Enter summary after Create plan with Sample 1](docs/screenshots/01_enter_summary.png)
 *Enter summary: Sample 1 loaded, "Create plan" pressed, 4 medicines found.*

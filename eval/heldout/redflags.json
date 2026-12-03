@@ -1,0 +1,29 @@
+{
+  "about": "Held-out red-flag sentences. Made up, no real patients; written and labelled by hand by the author after the rules were frozen and before the app was run on them. Same labelling rule as eval/dev/redflags.json.",
+  "cases": [
+    {"id": "HR01", "text": "Nefes darlığınız artarsa en yakın acil servise başvurunuz.", "red_flag": true},
+    {"id": "HR02", "text": "Ateşiniz 38 derecenin üzerine çıkarsa acile gelin.", "red_flag": true},
+    {"id": "HR03", "text": "Göğüs ağrınız olursa vakit kaybetmeden 112'yi arayınız.", "red_flag": true},
+    {"id": "HR04", "text": "Dışkınızın rengi siyahlaşırsa acile başvurunuz.", "red_flag": true},
+    {"id": "HR05", "text": "Ani gelişen kol bacakta uyuşma veya güçsüzlük olursa acile gelin.", "red_flag": true},
+    {"id": "HR06", "text": "Bilincinizde bulanıklık olursa acile gelin.", "red_flag": true},
+    {"id": "HR07", "text": "Bayılma hissi olursa oturun ve 112'yi arayın.", "red_flag": true},
+    {"id": "HR08", "text": "Kalp çarpıntısı olursa acile başvurun.", "red_flag": true},
+    {"id": "HR09", "text": "İdrarda kan görürseniz acile başvurunuz.", "red_flag": true},
+    {"id": "HR10", "text": "Şiddetli baş ağrısı, bulantı ve kusma olursa acile gelin.", "red_flag": true},
+    {"id": "HR11", "text": "Kanamanız durmazsa acile gelin.", "red_flag": true},
+    {"id": "HR12", "text": "Nefes almakta güçlük çekerseniz 112'yi arayın.", "red_flag": true},
+    {"id": "HR13", "text": "Bacağınızda ağrılı şişlik olursa acile başvurun.", "red_flag": true},
+    {"id": "HR14", "text": "Yüksek ateş ve titreme olursa acile gelin.", "red_flag": true},
+    {"id": "HF01", "text": "Takiplerinde ateşi olmadı.", "red_flag": false},
+    {"id": "HF02", "text": "Göğüs ağrısı tarifleyen hasta koroner anjiyografi sonrası taburcu edildi.", "red_flag": false},
+    {"id": "HF03", "text": "Kontrol randevunuza gelmeyi unutmayınız.", "red_flag": false},
+    {"id": "HF04", "text": "Kanama ve pıhtılaşma testleri normal.", "red_flag": false},
+    {"id": "HF05", "text": "Günlük kilonuzu tartınız.", "red_flag": false},
+    {"id": "HF06", "text": "Tuzsuz diyet önerildi.", "red_flag": false},
+    {"id": "HF07", "text": "Yatışında bilinç kaybı olmadı.", "red_flag": false},
+    {"id": "HF08", "text": "Ağrı kesicileri aç karnına almayınız.", "red_flag": false},
+    {"id": "HF09", "text": "Nefes egzersizlerine devam ediniz.", "red_flag": false},
+    {"id": "HF10", "text": "Güçsüzlük şikayeti azaldı.", "red_flag": false}
+  ]
+}

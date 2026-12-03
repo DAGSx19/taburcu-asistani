@@ -34,6 +34,27 @@ A narrated 3-minute walkthrough for the jury, with English captions, follows [do
 - It runs fully locally: no external API, internet connection, login or database. The only links that leave the app are the **Nearest hospital / pharmacy** buttons on the Emergency page: they open a map search ("en yakın hastane", "nöbetçi eczane", or "hospital near me") in the user's own browser when the user taps them; the app itself sends nothing.
 - The entered text is not written to disk or logged (it lives only in the memory of the open browser session). Streamlit usage statistics are turned off in `.streamlit/config.toml`.
 
+## The problem and who has it
+
+In Türkiye, a patient leaving hospital gets a discharge summary ("epikriz") written by a doctor, for doctors. It uses short forms such as `2x1` and `tok karnına`, durations in days, and warning signs buried in a paragraph. At home, the patient, often older and on several medicines, or the family member who manages their medicines, has to work out what to take, when, for how long, and which symptoms mean "go back now". The app does not replace the doctor's explanation. It puts the same text into a form that is easier to follow, and it points out what the text leaves unclear.
+
+## Method
+
+The app is rule-based. It does not use machine learning, a language model or any external service.
+
+1. Each line of the summary is read with regular expressions written for Turkish (`parser.py`):
+   - dose units, `günde X kez`, `X saatte bir`, `2x1`, time-of-day words, clock times, durations, relation to food, and the follow-up date;
+   - the medicine name is the word before the dose.
+2. A value that is missing or contradictory is never guessed. It stays empty and is shown in yellow as "not clear, ask your doctor or pharmacist".
+3. A line that seems to hold two medicines is kept out of the plan.
+4. Every line is accounted for: medicine, follow-up date, "could not be read" (with the reason), or other text.
+5. Clock times are only taken from what the text says (`schedule.py`):
+   - a written time;
+   - a single time of day, such as "akşam" (evening) → 21:00;
+   - an interval that divides 24 hours, such as "8 saatte bir" (every 8 hours).
+6. Red-flag phrases are found with a keyword list that handles Turkish upper and lower case (`redflags.py`).
+7. The result is shown as a pill-organizer day view, medicine cards with the source line, a calendar file, a printable chart with questions for the doctor, and an emergency page.
+
 ## Installation (about 2 minutes)
 
 Requires Python 3.10 or newer.
@@ -63,6 +84,8 @@ If the browser does not open, go to http://localhost:8501.
 
 ```bash
 pytest
+python eval/run_eval.py             # evaluation on the held-out test set (see Evaluation)
+python eval/run_eval.py --set dev   # evaluation on the development set
 ```
 
 ## Pages
@@ -125,6 +148,8 @@ If you press **Create plan** with empty or unrecognised text, the app does not c
 | `countries.py` | Built-in country table: emergency numbers, calling codes and phone number lengths; turns a typed phone number into an international `tel:` link. |
 | `.streamlit/config.toml` | Colour theme and typeface; usage statistics and the first-run e-mail prompt are off; the app is served on this computer only. |
 | `samples/` | 3 made-up Turkish discharge summaries; `samples/en/` has their English translations |
+| `eval/` | The evaluation: `dev/` and `heldout/` each hold made-up, hand-labelled lines (`lines.json`), red-flag sentences (`redflags.json`) and the expected numbers (`baseline.json`); `run_eval.py` (standard library only) runs them |
+| `docs/` | Screenshots, demo GIF and video, the jury demo script, `METHOD_EXPLAINED.md` (each module explained, in Turkish) and `DEVPOST.md` (the submission text) |
 | `tests/` | pytest tests (parsing, times, red flags, .ics, countries, QR code, translations, all pages in English, Turkish and German) |
 
 ### Deliberate safety rules
@@ -137,7 +162,78 @@ If you press **Create plan** with empty or unrecognised text, the app does not c
 - The calendar cannot be downloaded until the user ticks "I have checked the information".
 - Durations in months such as `3 ay` are not converted to days (months differ in length); the user enters the number of days for the calendar.
 
-## Known limitations
+## Evaluation
+
+**Metric.** We count errors that would put a wrong instruction into a patient's plan:
+
+- **Unsafe medicine errors**: a wrong or invented value, per 100 medicine lines.
+- **Missed red flags**: per 100 texts that tell the patient to seek urgent care.
+- **False alarms**: per 100 texts that do not.
+
+We also report field accuracy, the invented-value rate, and how often a value is safely left as "not clear".
+
+**How we measured it.** We wrote two small, made-up test sets (no real patients) and labelled them by hand from what each line says. A field is labelled empty when the text does not state it. `python eval/run_eval.py` (standard library only) runs the app's own parser and red-flag check on each set and prints every error. `tests/test_eval.py` reruns both sets with `pytest` and fails if any number below changes.
+
+- **Development set** (`eval/dev/`): written while building the app, to probe the edge cases we knew about. It has 43 lines (34 medicine lines, 170 fields) and 32 red-flag sentences.
+- **Held-out test set** (`eval/heldout/`): written and labelled after the rules were frozen and before the app was run on it, in a more varied everyday style (abbreviations, brand names, creams and syrups). It has 38 lines (30 medicine lines, 150 fields, 3 lines with two medicines, 5 header or narrative lines) and 24 red-flag sentences (14 with, 10 without). No rule was changed after seeing its results.
+
+**Headline: held-out test set** (development set in brackets)
+
+| Measure | Held-out | (Dev) |
+|---|---|---|
+| Unsafe medicine errors (wrong or invented value) | **23.3 per 100 medicine lines** (7 of 30) | (5.9) |
+| Invented values (a field filled although the text does not state it) | **0 of 37 fields** | (0 of 43) |
+| Unclear-field detection (fields the text does not state, shown as "not clear") | 100% | (100%) |
+| Field accuracy (name, dose, frequency, duration, food) | 86.7% | (93.5%) |
+| Lines with a field left "not clear" although the text states it (safe failure: the user is told to ask) | 23.3 per 100 | (17.6) |
+| Lines with two medicines kept out of the plan | 2 of 3 | (4 of 4) |
+| Missed red flags | **35.7 per 100 texts with one** (sensitivity 64.3%, 9 of 14) | (27.8; 72.2%) |
+| False red-flag alarms | 40.0 per 100 texts without one (specificity 60.0%, 6 of 10) | (35.7; 64.3%) |
+
+The drop from the development set to the held-out set is the main result: the rules work on the phrasings they were written for and break on new ones.
+
+**What the held-out errors are**
+
+- **Food words.** "yemeklerden sonra" and "yemeklerden önce" (after meals, before meals) are read as "with a meal", because the pattern for "yemekle" also matches them (2 lines).
+- **Conditional "as needed".** "ağrı olduğunda en fazla günde 3 kez" and "günde 2 kez, kabızlık olursa" are shown as fixed daily doses instead of "when needed" (2 lines).
+- **Two time-of-day words.** "akşam yatarken" (in the evening, at bedtime) is read as two doses a day instead of one.
+- **Name taken from the wrong word.** The name was taken from a unit ("1 g") or a form word ("nebül") (2 lines).
+- **A missed two-medicine line.** "Diovan 160 mg / Concor 5 mg" entered the plan as one medicine. This is not counted above, because it is not a single-medicine line, but it is unsafe.
+- **Safe misses.** Creams and gels without an amount, "kahvaltıda" (with breakfast) and "1 efervesan tablet" were left "not clear" or listed as unreadable.
+- **Missed red flags.** These use words outside the keyword list: black stool written as "siyahlaşırsa", "bilincinizde bulanıklık", blood in urine, "nefes almakta güçlük" and a painful swollen leg.
+- **False alarms.** All 4 are past or negated symptoms ("bilinç kaybı olmadı"), because negation is not handled.
+
+**Limits of this evaluation**
+
+- The texts are synthetic and short.
+- One author wrote and labelled both sets, with no second rater.
+- The sets are small, so the confidence intervals are wide: for example, 9 of 14 gives a 95% interval of about 39–84%.
+- The held-out set was still written by someone who knows the rules, so real summaries may score lower.
+- This is not clinical validation.
+
+## Who benefits, and who could be harmed
+
+**Who benefits**
+
+- Patients and family caregivers who find a doctor's discharge summary hard to read: older people, people with low health literacy, and relatives who manage medicines for someone else.
+- Patients' families abroad who do not read Turkish, through the English and German interface.
+- Nurses and pharmacists, who could give a patient a printable chart and a list of open questions instead of explaining each line again.
+
+**Who could be harmed, and how**
+
+| Harm | What the app does about it |
+|---|---|
+| A misread line leads to a wrong dose or wrong timing (23.3 per 100 medicine lines on the held-out set, see Evaluation) | Every medicine shows the exact source line next to the plan. A value the text does not give is never filled in; it is shown in yellow as "not clear, ask your doctor or pharmacist". The calendar file can only be downloaded after ticking "I have checked the information". |
+| False reassurance when no red flag is found | The app says that not finding a warning sign "is not a guarantee", and it always shows the emergency number with "if you feel unwell, do not wait". |
+| Over-alerting on negated symptoms, which causes worry or needless emergency visits | The red-flag box quotes the matched words so a reader can see the context. This is a known limitation: negation is not handled. |
+| Excluding people whose summary is not in Turkish | The parsing rules only work on Turkish text; this is stated in the README and on the Enter summary page. |
+| The digital divide: people without a device or confidence with apps | There is a printable chart, a read-aloud button and a large-text setting. It runs locally with no account. It still needs someone who can use a browser. |
+| Relying on the app instead of asking a clinician | "This app is not medical advice. Make your decisions together with your doctor." is at the top and bottom of every page. The app adds no medical information and turns gaps into questions for the doctor. |
+| Privacy | The text is not saved or sent anywhere; it stays in the open browser session. |
+
+## Limitations
+
+- The evaluation above found unsafe errors on new phrasings: food words such as "yemeklerden sonra" and "yemeklerden önce", conditional "as needed" instructions, two time-of-day words for one dose, and a name taken from a unit or form word. Weekly, every-other-day and weekday-only schedules are not modelled: most are left "not clear", but "haftada bir sabah" (once a week, in the morning) is shown as once a day. The source line is always shown next to the plan, so the user can check every medicine.
 
 - It is rule-based and expects each medicine on its own line. Detecting a line with several medicines relies on the word just before the second dose; if that word is on a small list of common words (e.g. "ve", "sabah"), it can be missed.
 - Discharge summaries often do not write times, so many medicines will have no time; the user has to enter it.
@@ -149,3 +245,40 @@ If you press **Create plan** with empty or unrecognised text, the app does not c
 - Read aloud depends on the voices installed in the browser / operating system; a browser without a Turkish or German voice may read with another voice.
 - Nearest hospital / pharmacy needs an internet connection in the browser (the rest of the app does not).
 - The red-flag check is keyword-based and does not understand negation ("göğüs ağrısı yok", no chest pain), so it errs on the side of caution.
+
+## With another month
+
+- Fix the errors the held-out set found, then write a new held-out set to check the fixes, without reusing the old one:
+  - match "yemeklerden" separately from "yemekle";
+  - read "olursa / olduğunda" as "when needed";
+  - count "akşam yatarken" as one time;
+  - add `g` and `nebül`, and split lines on "/";
+  - model weekly and every-other-day schedules.
+- Handle negation in red flags ("yok", "olmadı", "saptanmadı") and add common phrasings ("nefesiniz daralırsa", blood in urine, leg swelling).
+- Test on real discharge summaries, with ethics approval and with the text removed of personal details. Have pharmacists label them, with two raters and measured agreement.
+- Usability tests with older patients and family caregivers, and a check with a pharmacist of the wording on every page.
+
+## Attribution
+
+We wrote all the code in this repository. Everything we did not write:
+
+- **[Streamlit](https://streamlit.io)** (Apache 2.0): the web interface. **[pytest](https://pytest.org)** (MIT): the tests.
+- **Atkinson Hyperlegible Next** typeface by the Braille Institute (SIL Open Font License 1.1, `static/OFL-AtkinsonHyperlegibleNext.txt`).
+- **QR code algorithm.** `qr.py` is our own code, but its algorithm follows Project Nayuki's reference QR code generator (MIT licence).
+- **Medicine names** in `medicines.py`: generic and brand names commonly seen in Turkey, typed by hand from general knowledge. It is not a copy of any database.
+- **Country emergency numbers** in `countries.py`: typed by hand from public information. Check them before relying on them.
+- **Screenshots and video.**
+  - The screenshots were taken with [Playwright](https://playwright.dev) (Apache 2.0).
+  - The GIF was made with [Pillow](https://python-pillow.org) (HPND).
+  - The video was assembled with [FFmpeg](https://ffmpeg.org) (LGPL/GPL).
+  - The video narration is an [ElevenLabs](https://elevenlabs.io) voice (Andrew), generated from our script.
+  - These tools were used only to make the documentation; the app does not use them.
+- **Datasets.** No external dataset is used. The sample summaries and the evaluation sets are made up by us.
+
+## AI tools used
+
+This project was built with **Claude (Anthropic)** as a coding assistant. It wrote and revised most of the code, tests, translations, evaluation sets and documentation, following our instructions and review. It also made the screenshots, GIF and demo video. The video narration voice is from **ElevenLabs**.
+
+## License
+
+[MIT](LICENSE) © 2026 DAGSx19

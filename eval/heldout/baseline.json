@@ -1,0 +1,59 @@
+{
+ "set": "heldout",
+ "test_set": {
+  "lines": 38,
+  "medicine_lines": 30,
+  "fields": 150,
+  "fields_not_stated_in_text": 37,
+  "red_flag_sentences": 24,
+  "with_red_flag": 14,
+  "without_red_flag": 10
+ },
+ "line_outcome_accuracy_pct": 86.8,
+ "field_accuracy_pct": 86.7,
+ "field_accuracy_by_field_pct": {
+  "name": 83.3,
+  "dose": 90.0,
+  "frequency": 80.0,
+  "duration": 96.7,
+  "food": 83.3
+ },
+ "field_verdicts": {
+  "correct": 130,
+  "missed": 13,
+  "wrong": 7,
+  "invented": 0
+ },
+ "unsafe_medicine_lines_per_100": 23.3,
+ "unsafe_medicine_lines": [
+  "H06",
+  "H10",
+  "H16",
+  "H17",
+  "H21",
+  "H25",
+  "H27"
+ ],
+ "medicine_lines_with_a_field_left_unclear_per_100": 23.3,
+ "invented_value_rate_pct": 0.0,
+ "unclear_field_detection_recall_pct": 100.0,
+ "medicine_lines_hidden_as_other_text": 0,
+ "multi_drug_lines_kept_out_of_plan": "2/3",
+ "red_flag_sensitivity_pct": 64.3,
+ "red_flag_specificity_pct": 60.0,
+ "missed_red_flags_per_100_summaries_with_one": 35.7,
+ "false_alarms_per_100_summaries_without_one": 40.0,
+ "missed_red_flag_cases": [
+  "HR04",
+  "HR06",
+  "HR09",
+  "HR12",
+  "HR13"
+ ],
+ "false_alarm_cases": [
+  "HF02",
+  "HF04",
+  "HF07",
+  "HF10"
+ ]
+}

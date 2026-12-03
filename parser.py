@@ -1,0 +1,319 @@
+"""Regex-based extraction of medications and follow-up date from a Turkish discharge summary.
+
+Never guesses: anything not found (or contradictory) stays None and is listed
+in unclear_fields.
+"""
+import re
+from dataclasses import dataclass, field
+from datetime import date
+
+from redflags import tr_lower
+
+MAX_INPUT_CHARS = 20000
+
+NUM_WORDS = {"yarım": 0.5, "bir": 1, "iki": 2, "üç": 3, "dört": 4, "beş": 5, "altı": 6}
+_NUM = r"(?:\d+(?:[.,]\d+)?|\b(?:yarım|bir|iki|üç|dört)\b)"
+_UNIT = r"(?:mcg|µg|mg|ml|ünite|iu|tablet|tb|kapsül|kaşık|ölçek|damla|puf|ampul|şase)"
+_LETTERS = r"[a-zçğıöşü]"
+
+# "500 mg", "1 tablet", "yarım tablet"; excludes lab units like "mg/dl".
+DOSE_RE = re.compile(rf"(?<![\d.,])({_NUM})\s*({_UNIT}){_LETTERS}*(?!\s*/)")
+BARE_UNIT_RE = re.compile(r"\b(tablet|kapsül|puf|damla|ölçek)")
+X_RE = re.compile(r"(?<![\d.,])([1-6])\s*[x×]\s*(\d+(?:[.,]\d+)?|yarım)(?!\d)")
+FREQ_RE = re.compile(r"günde\s+(\d+|bir|iki|üç|dört|beş|altı)\s+(?:kez|kere|defa|sefer)")
+INTERVAL_RE = re.compile(r"(\d+)\s*saatte\s+bir")
+AS_NEEDED_RE = re.compile(r"gerektiğinde|ihtiyaç\s+halinde|ihtiyaç\s+olursa|lüzum\s+halinde")
+DURATION_RE = re.compile(r"(\d+)\s*(gün|hafta|ay)(?!d[ae])")
+CONTINUOUS_RE = re.compile(r"sürekli|devamlı|ömür\s+boyu|kesilmeyecek")
+AMBIGUOUS_DOSE_RE = re.compile(r"\bya\s+da\b|\bveya\b|\d\s*-\s*\d|\?")
+
+FOOD_PATTERNS = [
+    ("Yemekten önce", re.compile(r"yemekten\s+önce")),
+    ("Yemekten sonra", re.compile(r"yemekten\s+sonra")),
+    ("Yemekle birlikte", re.compile(r"yemekle|yemek\s+ile")),
+    ("Tok karnına", re.compile(r"\btok\b")),
+    ("Aç karnına", re.compile(r"\baç\b")),
+]
+
+SLOT_PATTERNS = [
+    ("sabah", re.compile(r"\bsabah")),
+    ("öğle", re.compile(r"\böğle")),
+    ("akşam", re.compile(r"\bakşam")),
+    ("gece", re.compile(r"\bgece|yatmadan\s+önce|yatarken")),
+]
+SLOT_TIMES = {"sabah": "09:00", "öğle": "14:00", "akşam": "21:00", "gece": "22:00"}
+
+# Clock times written in the line: "08:00", "saat 9'da", "saat 21.30".
+CLOCK_RE = re.compile(r"(?<![\d.,:])([01]?\d|2[0-3]):([0-5]\d)(?!\d)")
+SAAT_RE = re.compile(r"\bsaat\s+([01]?\d|2[0-3])(?:[.:]([0-5]\d))?(?![\d.,])")
+
+DATE_RE = re.compile(r"(\d{1,2})[./-](\d{1,2})[./-](\d{4})")
+RELATIVE_RE = re.compile(r"(\d+)\s*(gün|hafta|ay)\s+sonra")
+
+_WORD_RE = re.compile(r"[A-Za-zÇĞİÖŞÜçğıöşü][\wÇĞİÖŞÜçğıöşü\-]*")
+# Dosage-form words skipped when looking for the drug name.
+FORM_WORDS = {"tablet", "tb", "film", "kapsül", "inhaler", "şurup", "sprey", "ampul",
+              "krem", "damla", "efervesan", "flakon", "draje"}
+# Words that can't be a drug name: name is left unclear instead.
+STOP_WORDS = {"günde", "kez", "kere", "defa", "saatte", "bir", "iki", "üç", "sabah",
+              "öğle", "akşam", "gece", "tok", "aç", "ve", "ile", "her", "ilaç", "doz",
+              "yarım", "olarak", "toplam", "gün", "hafta"}
+# Extra words that may sit between two dose expressions of the same drug.
+BETWEEN_DOSE_WORDS = STOP_WORDS | {"ya", "da", "veya", "sonra", "önce", "karnına", "yemekten",
+                                   "yemekle", "yemek", "akşamları", "sabahları", "geceleri",
+                                   "ardından", "artırılacak", "azaltılacak", "ise", "en", "fazla",
+                                   "birlikte", "boyunca", "süreyle", "ay", "kaşık", "ölçek"}
+
+
+@dataclass
+class Medication:
+    raw_line: str
+    name: str | None = None
+    dose: str | None = None
+    frequency: int | None = None          # times per day
+    interval_hours: int | None = None     # "X saatte bir"
+    as_needed: bool = False               # "gerektiğinde"
+    time_hint: str | None = None          # single named slot, e.g. "akşam" -> 21:00
+    explicit_times: list[str] = field(default_factory=list)  # clock times written in the line
+    duration_days: int | None = None
+    duration_text: str | None = None
+    food: str | None = None
+    unclear_fields: list[str] = field(default_factory=list)
+    uid: str = ""                         # stable id for UI state
+    source: str = "text"                  # "text" (from the summary) or "manual" (added by user)
+    weekdays: list[int] = field(default_factory=lambda: list(range(7)))  # 0=Monday
+
+
+@dataclass
+class UnreadableLine:
+    line: str
+    reason: str
+
+
+REASON_NO_MED = "No medicine information recognised."
+REASON_MULTI = ("This line seems to contain more than one medicine. To avoid misreading it, the "
+                "line was not added to the plan; write each medicine on its own line.")
+REASON_CONTROL = "No date found in the follow-up line."
+
+
+@dataclass
+class ParseResult:
+    medications: list[Medication] = field(default_factory=list)
+    control_date: date | None = None
+    control_text: str | None = None
+    unclear_fields: list[str] = field(default_factory=list)
+    unreadable_lines: list[UnreadableLine] = field(default_factory=list)
+
+
+def _to_number(token: str):
+    token = token.strip()
+    if token in NUM_WORDS:
+        return NUM_WORDS[token]
+    try:
+        return float(token.replace(",", "."))
+    except ValueError:
+        return None
+
+
+def _extract_name(line: str, low: str, anchor: int):
+    words = list(_WORD_RE.finditer(low[:anchor]))
+    for w in reversed(words):
+        word = w.group(0)
+        if word in FORM_WORDS:
+            continue
+        if word in STOP_WORDS:
+            return None
+        return line[w.start():w.end()]
+    return None
+
+
+def _extract_frequency(med: Medication, low: str):
+    signals = set()
+    m = FREQ_RE.search(low)
+    if m:
+        signals.add(int(_to_number(m.group(1))))
+    m = X_RE.search(low)
+    if m:
+        signals.add(int(m.group(1)))
+    m = INTERVAL_RE.search(low)
+    interval = int(m.group(1)) if m else None
+    if interval is not None and not (1 <= interval <= 24):
+        med.unclear_fields.append("frequency")  # e.g. "0 saatte bir"
+        return
+    if interval is not None:
+        signals.add(24 / interval if 24 % interval == 0 else ("interval", interval))
+
+    slots = [name for name, rx in SLOT_PATTERNS if rx.search(low)]
+
+    if len(signals) > 1:
+        med.unclear_fields.append("frequency")  # contradictory signals: don't guess
+        return
+    if interval is not None:
+        med.interval_hours = interval
+        med.frequency = 24 // interval if 24 % interval == 0 else None
+        return
+    if signals:
+        freq = int(next(iter(signals)))
+        if len(slots) > 1 and len(slots) != freq:
+            med.unclear_fields.append("frequency")
+            return
+        med.frequency = freq
+    elif slots:
+        med.frequency = len(slots)
+    elif AS_NEEDED_RE.search(low):
+        med.as_needed = True
+        return
+    else:
+        med.unclear_fields.append("frequency")
+        return
+    if med.frequency == 1 and len(slots) == 1:
+        med.time_hint = SLOT_TIMES[slots[0]]
+
+
+def _extract_explicit_times(med: Medication, low: str):
+    found = []
+    for m in CLOCK_RE.finditer(low):
+        found.append((m.start(), f"{int(m.group(1)):02d}:{m.group(2)}"))
+    for m in SAAT_RE.finditer(low):
+        found.append((m.start(), f"{int(m.group(1)):02d}:{m.group(2) or '00'}"))
+    times = []
+    for _, t in sorted(found):
+        if t not in times:
+            times.append(t)
+    med.explicit_times = times
+
+
+def _extract_duration(med: Medication, low: str):
+    m = DURATION_RE.search(low)
+    if m:
+        n, unit = int(m.group(1)), m.group(2)
+        if n <= 0:
+            med.unclear_fields.append("duration")
+            return
+        if unit == "gün":
+            med.duration_days, med.duration_text = n, f"{n} gün"
+        elif unit == "hafta":
+            med.duration_days, med.duration_text = n * 7, f"{n} hafta"
+        else:
+            # Months vary in length: keep the text, let the user choose calendar days.
+            med.duration_text = f"{n} ay"
+        return
+    if CONTINUOUS_RE.search(low):
+        med.duration_text = "Sürekli"
+        return
+    med.unclear_fields.append("duration")
+
+
+def _extract_food(med: Medication, low: str):
+    found = [label for label, rx in FOOD_PATTERNS if rx.search(low)]
+    # "Yemekten sonra" and "Tok karnına" agree; anything else mixed is unclear.
+    groups = {"Tok karnına": "after", "Yemekten sonra": "after", "Yemekle birlikte": "with",
+              "Yemekten önce": "before", "Aç karnına": "before"}
+    kinds = {groups[f] for f in found}
+    if len(kinds) == 1:
+        med.food = found[0]
+    else:
+        med.unclear_fields.append("food")
+
+
+def has_multiple_drugs(line: str) -> bool:
+    """True if a second drug name seems to start before a later dose expression."""
+    low = tr_lower(line)
+    spans = sorted([(m.start(), m.end()) for m in DOSE_RE.finditer(low)]
+                   + [(m.start(), m.end()) for m in X_RE.finditer(low)])
+    prev_end = None
+    for start, end in spans:
+        if prev_end is not None and start > prev_end:
+            words = [w.group(0) for w in _WORD_RE.finditer(low[prev_end:start])
+                     if w.group(0) not in FORM_WORDS]
+            if words and words[-1] not in BETWEEN_DOSE_WORDS:
+                return True
+        prev_end = end if prev_end is None else max(prev_end, end)
+    return False
+
+
+def parse_line(line: str) -> Medication | None:
+    """Parse one line. Returns None if the line holds no medication."""
+    low = tr_lower(line)
+    doses = list(DOSE_RE.finditer(low))
+    x_match = X_RE.search(low)
+    bare = BARE_UNIT_RE.search(low)
+
+    anchors = [m.start() for m in doses]
+    if x_match:
+        anchors.append(x_match.start())
+    if not anchors and bare:
+        anchors.append(bare.start())
+    if not anchors:
+        return None
+
+    med = Medication(raw_line=line.strip())
+    med.name = _extract_name(line, low, min(anchors))
+    if med.name is None:
+        med.unclear_fields.append("name")
+
+    if doses and not AMBIGUOUS_DOSE_RE.search(low):
+        parts = []
+        for m in doses:
+            text = " ".join(line[m.start():m.end()].split())
+            if text not in parts:
+                parts.append(text)
+        med.dose = ", ".join(parts)
+    else:
+        med.unclear_fields.append("dose")
+
+    _extract_explicit_times(med, low)
+    _extract_frequency(med, low)
+    _extract_duration(med, low)
+    _extract_food(med, low)
+    return med
+
+
+def _control_from_line(low: str):
+    """(date, text) found in a follow-up line, or (None, None)."""
+    for m in DATE_RE.finditer(low):
+        d, mo, y = (int(g) for g in m.groups())
+        try:
+            found = date(y, mo, d)
+            return found, found.strftime("%d.%m.%Y")
+        except ValueError:
+            continue
+    m = RELATIVE_RE.search(low)
+    if m:
+        return None, f"{m.group(1)} {m.group(2)} sonra"
+    return None, None
+
+
+def parse_discharge(text: str) -> ParseResult:
+    """Parse a whole discharge summary. Never raises on odd input.
+
+    Every non-empty line ends up either as a medication, as the follow-up date,
+    or in unreadable_lines with a reason.
+    """
+    result = ParseResult()
+    if not text or not text.strip():
+        return result
+    text = text[:MAX_INPUT_CHARS]
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        low = tr_lower(line)
+        if "kontrol" in low:
+            found_date, found_text = _control_from_line(low)
+            if found_text is None:
+                result.unreadable_lines.append(UnreadableLine(line, REASON_CONTROL))
+            elif result.control_text is None:
+                result.control_date, result.control_text = found_date, found_text
+            continue
+        if has_multiple_drugs(line):
+            result.unreadable_lines.append(UnreadableLine(line, REASON_MULTI))
+            continue
+        med = parse_line(line)
+        if med is None:
+            result.unreadable_lines.append(UnreadableLine(line, REASON_NO_MED))
+        else:
+            result.medications.append(med)
+    if result.control_text is None:
+        result.unclear_fields.append("control_date")
+    return result

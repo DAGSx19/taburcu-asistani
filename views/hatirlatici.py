@@ -1,0 +1,105 @@
+"""Page: export reminders as a calendar file (.ics), after the user confirms the data."""
+import hashlib
+
+import streamlit as st
+
+import ui
+from ics_export import build_ics, can_export
+
+ALARMS = {"At the dose time": 0, "10 minutes before": 10, "30 minutes before": 30}
+
+st.title("Set up reminders")
+st.write("Add your plan to the calendar on your phone or computer. "
+         "Your calendar will remind you at each dose time. No internet or account needed.")
+
+if ui.need_plan():
+    plan = ui.get_plan()
+    result = plan["result"]
+
+    items, no_time, no_days, irregular, no_weekday, problems = [], [], [], [], [], []
+    for med in ui.plan_meds():
+        times, days, err = ui.med_schedule(med)
+        label = ui.med_label(med)
+        weekdays = ui.med_weekdays(med)
+        item = {"name": med.name, "dose": med.dose, "food": ui.food_label(med.food), "times": times, "days": days,
+                "weekdays": weekdays, "interval_hours": med.interval_hours, "label": label, "med": med}
+        if err:
+            problems.append(f"{label}: {err}")
+        elif not can_export(item):
+            irregular.append(label)
+        elif not times:
+            no_time.append(label)
+        elif not days:
+            no_days.append(label)
+        elif not weekdays:
+            no_weekday.append(label)
+        else:
+            items.append(item)
+
+    st.markdown(f"Start date: **{ui.fmt_date(ui.start_date())}**")
+    st.page_link(ui.PAGES["ozet"], label="Change the start date", icon="📝")
+
+    choice = st.radio("When should the reminder appear?", list(ALARMS),
+                      key=ui.bind("alarm", "At the dose time"), on_change=ui.sync, args=("alarm",),
+                      horizontal=True)
+
+    # What is left out, and why.
+    if no_time:
+        st.info("**Time unknown, not added to the calendar:** " + ", ".join(no_time)
+                + ". The text gives no time. You can enter the time your doctor told you on the My medicines page.")
+    if no_days:
+        st.info("**Number of days unknown, not added to the calendar:** " + ", ".join(no_days)
+                + ". You can enter the number of days on the My medicines page.")
+    if no_weekday:
+        st.info("**No days selected, not added to the calendar:** " + ", ".join(no_weekday))
+    for label in irregular:
+        st.warning(f"**{label}:** {ui.IRREGULAR_MSG}", icon="⚠️")
+    if no_time or no_days or no_weekday:
+        st.page_link(ui.PAGES["ilaclar"], label="Go to My medicines", icon="💊")
+    if result.control_text and not result.control_date:
+        st.warning("The follow-up date was not added to the calendar. Ask your doctor for the date. "
+                   f"(The summary says: {ui.control_label(result)})", icon="⚠️")
+    for p in problems:
+        st.error(p)
+
+    if items or result.control_date:
+        st.subheader("What will be added to the calendar")
+        st.write("Before downloading, compare each item with the original line in the summary.")
+        lines = []
+        for it in items:
+            med = it["med"]
+            day_text = "every day" if len(it["weekdays"]) == 7 else ", ".join(ui.WEEKDAYS[d] for d in it["weekdays"])
+            days_text = f"{it['days']} day" + ("" if it["days"] == 1 else "s")
+            lines.append(
+                f"<li><b>{ui.esc(it['label'])}</b>, {ui.esc(med.dose or 'dose unclear')}, "
+                f"{ui.esc(ui.frequency_label(med).lower())}: {ui.esc(day_text)} "
+                f"{ui.esc(', '.join(it['times']))}, {days_text}"
+                f'<br><span class="ta-source">Source: {ui.esc(med.raw_line)}</span></li>'
+            )
+        if result.control_date:
+            lines.append(f"<li><b>Follow-up appointment</b>: {ui.fmt_date(result.control_date)}"
+                         f'<br><span class="ta-source">Source: follow-up line</span></li>')
+        st.markdown(f'<ul class="ta-confirm">{"".join(lines)}</ul>', unsafe_allow_html=True)
+
+        # The confirmation belongs to exactly this content: any change (new plan,
+        # edited times, added medication) gives a new key, so the box is unticked again.
+        fingerprint = repr([(it["label"], it["dose"], it["times"], it["days"], it["weekdays"])
+                            for it in items]) + repr(result.control_date)
+        confirm_key = f"confirm_{plan['id']}_{hashlib.sha1(fingerprint.encode()).hexdigest()[:10]}"
+        confirmed = st.checkbox("I have checked the information", key=ui.bind(confirm_key, False),
+                                on_change=ui.sync, args=(confirm_key,))
+
+        ics = build_ics([{k: v for k, v in it.items() if k != "med"} for it in items],
+                        ui.start_date(), result.control_date, alarm_minutes=ALARMS[choice])
+        st.download_button("📅 Download calendar", data=ics.encode("utf-8"), file_name="taburcu_plani.ics",
+                           mime="text/calendar", type="primary", disabled=bool(problems) or not confirmed)
+        if not confirmed:
+            st.caption("To download, first tick \"I have checked the information\".")
+        with st.expander("How do I add the downloaded file to my calendar?"):
+            st.markdown(
+                "- **Android phone:** Tap the downloaded file, open it with Google Calendar and tap **Add**.\n"
+                "- **iPhone:** Tap the file and choose **Add All**.\n"
+                "- **Computer (Outlook, Google Calendar):** Use the calendar's **Import** option and choose the file."
+            )
+    else:
+        st.write("There is no medicine with a time that can be added to the calendar.")

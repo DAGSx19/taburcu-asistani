@@ -1,0 +1,111 @@
+"""Page: paste the discharge summary and build the plan."""
+import streamlit as st
+
+import ui
+from parser import MAX_INPUT_CHARS, parse_discharge
+from redflags import find_red_flags
+
+SAMPLES = {
+    "Sample 1: Normal discharge summary": "1_normal.txt",
+    "Sample 2: Dose / frequency unclear": "2_doz_net_degil.txt",
+    "Sample 3: Contains red flags": "3_kirmizi_bayrak.txt",
+}
+OWN_TEXT = "I will paste my own text"
+
+
+def load_sample():
+    ui.sync("sample")
+    choice = st.session_state["sample"]
+    text = ""
+    if choice in SAMPLES:
+        try:
+            text = (ui.APP_DIR / "samples" / SAMPLES[choice]).read_text(encoding="utf-8")
+        except OSError:
+            text = ""
+    ui.set_value("doc_text", text)
+
+
+def build_plan():
+    ui.sync("doc_text")  # widget value is newest, whatever the callback order
+    st.session_state.pop("unreadable", None)
+    text = st.session_state.get("doc_text") or ""
+    if not text.strip():
+        st.session_state["plan_msg"] = ("warning", "Please paste your discharge summary or choose a sample.")
+        return
+    try:
+        result = parse_discharge(text)
+    except Exception:  # never crash the demo
+        st.session_state["plan_msg"] = ("error", "Something went wrong while reading the text. Check the text and try again.")
+        return
+    st.session_state["unreadable"] = result.unreadable_lines
+    if not result.medications:
+        st.session_state.pop("plan", None)
+        st.session_state["plan_msg"] = (
+            "warning",
+            "No medicine information was found in the text. Write each medicine on its own line, "
+            "for example: Parol 500 mg günde 3 kez tok karnına, 5 gün",
+        )
+        return
+    old = ui.get_plan()
+    for n, med in enumerate(result.medications):
+        med.uid = f"t{n}"
+    st.session_state["plan"] = {
+        "id": (old["id"] + 1) if old else 1,
+        "result": result,
+        "meds": list(result.medications),
+        "manual_count": 0,
+        "red_flags": find_red_flags(text),
+        "text": text,
+    }
+    note = f" The text was too long; only the first {MAX_INPUT_CHARS} characters were read." if len(text) > MAX_INPUT_CHARS else ""
+    skipped = len(result.unreadable_lines)
+    skipped_note = f" {skipped} line(s) could not be read; they are listed below." if skipped else ""
+    st.session_state["plan_msg"] = (
+        "success", f"Your plan is ready: {len(result.medications)} medicine(s) found.{skipped_note}{note}")
+
+
+st.title("Turn your discharge summary into a simple plan")
+st.write(
+    "Paste the discharge summary your doctor wrote (in Turkish) below. The app only reads this text: "
+    "it adds no new information and never guesses an unclear dose. Your text is not saved anywhere."
+)
+
+st.subheader("1. Paste the text")
+st.selectbox("You can also choose a ready-made sample to try", [OWN_TEXT, *SAMPLES],
+             key=ui.bind("sample", OWN_TEXT), on_change=load_sample)
+st.text_area("Discharge summary", key=ui.bind("doc_text", ""), on_change=ui.sync, args=("doc_text",),
+             height=280, placeholder="Example: Metformin 1000 mg günde 2 kez yemekten sonra, 30 gün")
+
+st.subheader("2. Choose the date you start your medicines")
+st.date_input("Start date", key=ui.bind("start_date", ui.today()), on_change=ui.sync,
+              args=("start_date",), format=ui.DATE_FORMAT)
+
+st.subheader("3. Create the plan")
+st.button("Create plan", type="primary", on_click=build_plan)
+
+msg = st.session_state.pop("plan_msg", None)
+if msg:
+    getattr(st, msg[0])(msg[1])
+
+unreadable = st.session_state.get("unreadable") or []
+
+plan = ui.get_plan()
+if plan:
+    if plan["text"] != st.session_state.get("doc_text"):
+        st.info("The text has changed. Press \"Create plan\" again to update your plan.")
+    if plan["red_flags"]:
+        ui.sos_box(plan["red_flags"])
+    st.write("What would you like to do next?")
+    c1, c2, c3 = st.columns(3)
+    c1.page_link(ui.PAGES["bugun"], label="What do I take today?", icon="☀️")
+    c2.page_link(ui.PAGES["ilaclar"], label="List of my medicines", icon="💊")
+    c3.page_link(ui.PAGES["hatirlatici"], label="Set up reminders", icon="⏰")
+
+if unreadable:
+    st.subheader("These lines could not be read")
+    st.write("These lines were not added to the plan. If they contain medicine information, ask your doctor "
+             "or pharmacist, or rewrite the line like \"Parol 500 mg günde 3 kez tok karnına, 5 gün\".")
+    with st.container(border=True, key="unreadable_box"):
+        for u in unreadable:
+            st.markdown(f'<p class="ta-source">{ui.esc(u.line)}</p>'
+                        f'<p class="ta-unread-reason">{ui.esc(u.reason)}</p>', unsafe_allow_html=True)

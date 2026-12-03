@@ -1,0 +1,32 @@
+[browser]
+# Keep everything local: no usage statistics sent.
+gatherUsageStats = false
+
+[server]
+# Bind to this computer only; also skips Streamlit's external-IP lookup.
+address = "localhost"
+runOnSave = false
+# No first-run e-mail question in the terminal.
+showEmailPrompt = false
+# Serves the bundled font from ./static (no internet needed).
+enableStaticServing = true
+
+[theme]
+base = "light"
+primaryColor = "#0F5C8C"
+backgroundColor = "#FBFCFD"
+secondaryBackgroundColor = "#EEF2F6"
+textColor = "#14213D"
+font = "Atkinson Hyperlegible Next, sans-serif"
+baseFontSize = 18
+baseRadius = "medium"
+
+[[theme.fontFaces]]
+family = "Atkinson Hyperlegible Next"
+url = "app/static/AtkinsonHyperlegibleNext.ttf"
+weight = "200 800"
+style = "normal"
+
+[client]
+# Hide developer menu items (Deploy etc.) for patients.
+toolbarMode = "viewer"

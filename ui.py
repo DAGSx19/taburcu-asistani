@@ -1,0 +1,353 @@
+"""Shared UI helpers: styling, session state, plan access. Input stays in memory only."""
+import html
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+import streamlit as st
+
+from schedule import build_times, format_times, is_irregular_interval, parse_times_text
+
+APP_DIR = Path(__file__).parent
+ISTANBUL = timezone(timedelta(hours=3))  # fixed UTC+3, no DST; avoids tzdata on Windows
+
+DISCLAIMER = "This app is not medical advice. Make your decisions together with your doctor."
+UNCLEAR_MSG = "This information is not clear in the text. Ask your doctor or pharmacist."
+DOCTOR_NOTE = "Follow the instructions your doctor wrote."
+MISSING = "Not clear in the text"
+
+FIELD_LABELS = {
+    "name": "medicine name",
+    "dose": "dose",
+    "frequency": "how often to take it",
+    "duration": "for how many days",
+    "food": "relation to food",
+    "control_date": "follow-up date",
+}
+
+SLOT_ICONS = {"sabah": "☀️", "ogle": "🌤️", "aksam": "🌇", "gece": "🌙"}
+
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+# Parser output stays Turkish (it describes the Turkish text); these are display names.
+FOOD_EN = {
+    "Tok karnına": "After eating (on a full stomach)",
+    "Aç karnına": "On an empty stomach",
+    "Yemekten önce": "Before meals",
+    "Yemekten sonra": "After meals",
+    "Yemekle birlikte": "With meals",
+}
+DATE_FORMAT = "MM/DD/YYYY"
+
+PAGES = {}  # filled by app.py: name -> st.Page, used for page links
+
+# Palette: cool paper, navy ink, pharmacy blue; one lid colour per time of day.
+CSS = """
+<style>
+:root {
+  --ink: #14213D; --muted: #4A5568; --paper: #FBFCFD; --line: #D5DCE4;
+  --blue: #0F5C8C;
+  --sabah: #D9A21B; --sabah-bg: #FDF4DA;
+  --ogle: #2F8A62;  --ogle-bg: #E4F3EB;
+  --aksam: #3F63C8; --aksam-bg: #E8EDFB;
+  --gece: #3B3486;  --gece-bg: #ECEAF7;
+  --warn: #6B4200; --warn-bg: #FFF1CC; --warn-line: #C98A00;
+  --danger: #A4211A; --danger-bg: #FDECEA;
+}
+html { font-size: __BASE__px; }
+.block-container { max-width: 900px; padding-top: 4.5rem; }
+h1, h2, h3 { color: var(--ink); letter-spacing: -0.01em; }
+h1 { font-size: 2.1rem !important; line-height: 1.15; }
+p, li, label, .stMarkdown { line-height: 1.55; }
+*:focus-visible { outline: 3px solid var(--blue) !important; outline-offset: 2px; }
+
+/* Bigger, easier tap targets */
+.stButton button, .stDownloadButton button, .stLinkButton a {
+  min-height: 3.1rem; padding: 0 1.4rem;
+}
+.stButton button p, .stDownloadButton button p, .stLinkButton a p { font-size: 1.1rem !important; font-weight: 700; }
+/* Page links look like secondary buttons: easy to see and tap */
+[data-testid="stPageLink"] a { border: 2px solid var(--blue); border-radius: 10px; padding: .55rem .9rem;
+  background: #fff; min-height: 3rem; }
+[data-testid="stPageLink"] a p { font-weight: 700; color: var(--blue); font-size: 1.05rem !important; }
+[data-testid="stCheckbox"] label { gap: .6rem; }
+[data-testid="stCheckbox"] label span { transform: scale(1.25); }
+
+/* Page buttons for phones only (desktop has the top menu) */
+.st-key-mobnav { display: none; }
+@media (max-width: 767px) {
+  .st-key-mobnav { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .st-key-mobnav [data-testid="stPageLink"] a { min-height: 2.6rem; padding: .3rem .7rem; }
+  .block-container { padding-top: 3.5rem; }
+  [data-testid="stExpandSidebarButton"] { display: none; }
+}
+
+/* Disclaimer strip */
+.ta-disclaimer { border-left: 6px solid var(--warn-line); background: var(--warn-bg);
+  color: var(--warn); padding: .7rem 1rem; border-radius: 6px; font-weight: 600; margin: .4rem 0 1rem; }
+
+/* Pill organizer compartments: coloured lid on top, tinted tray */
+__SLOT_RULES__
+
+.ta-lid { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .4rem; }
+.ta-lid b { font-size: 1.35rem; color: var(--ink); }
+.ta-lid span { color: var(--muted); }
+.ta-dose { margin: .2rem 0 0; }
+.ta-dose .t { font-size: 1.25rem; font-weight: 700; color: var(--ink); margin-right: .5rem; }
+.ta-dose .n { font-size: 1.15rem; font-weight: 700; }
+.ta-dose .d { color: var(--muted); display: block; margin-top: .1rem; }
+.ta-empty { color: var(--muted); font-style: italic; }
+
+/* Next dose */
+.ta-next { background: var(--ink); color: #fff; border-radius: 16px; padding: 1.1rem 1.4rem; margin: .6rem 0 1.2rem; }
+.ta-next small { display: block; opacity: .85; font-size: .95rem; }
+.ta-next strong { display: block; font-size: 1.7rem; line-height: 1.25; margin-top: .2rem; }
+.ta-next em { font-style: normal; opacity: .9; }
+
+/* Time chips reuse the lid colours */
+.ta-chip { display: inline-block; border-radius: 999px; padding: .1rem .7rem; margin: 0 .35rem .3rem 0;
+  font-weight: 700; color: var(--ink); border: 2px solid; }
+.ta-chip.sabah { border-color: var(--sabah); background: var(--sabah-bg); }
+.ta-chip.ogle  { border-color: var(--ogle);  background: var(--ogle-bg); }
+.ta-chip.aksam { border-color: var(--aksam); background: var(--aksam-bg); }
+.ta-chip.gece  { border-color: var(--gece);  background: var(--gece-bg); }
+
+/* Medication sheet */
+div.ta-medhead { font-size: 1.6rem; font-weight: 800; color: var(--ink); margin: 0; }
+div.ta-medhead span { font-weight: 600; color: var(--muted); font-size: 1.15rem; margin-left: .4rem; }
+.ta-facts { display: grid; grid-template-columns: 11rem 1fr; gap: .35rem 1rem; margin: .7rem 0; }
+.ta-facts dt { color: var(--muted); }
+.ta-facts dd { margin: 0; font-weight: 600; color: var(--ink); }
+.ta-facts dd.unclear { color: var(--warn); }
+.ta-source { font-size: .95rem; color: var(--muted); border-left: 3px solid var(--line); padding-left: .7rem; }
+.ta-unread-reason { font-size: .95rem; color: var(--warn); margin: -.3rem 0 .8rem .9rem; }
+.ta-tag { display: inline-block; border-radius: 6px; padding: 0 .5rem; margin-left: .4rem; font-size: .9rem;
+  font-weight: 700; color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-line); }
+.ta-confirm li { margin-bottom: .7rem; }
+.ta-note { font-size: .95rem; color: var(--blue); font-weight: 600; }
+@media (max-width: 640px) { .ta-facts { grid-template-columns: 1fr; } .ta-facts dd { margin-bottom: .4rem; } }
+
+/* Emergency */
+.ta-sos { background: var(--danger-bg); border: 3px solid var(--danger); border-radius: 16px; padding: 1.2rem 1.4rem; color: var(--danger); }
+.ta-sos strong { display: block; font-size: 1.45rem; line-height: 1.3; }
+.ta-sos p { color: var(--ink); margin: .6rem 0 0; }
+.ta-strip-sos { background: var(--danger); color: #fff; border-radius: 6px; padding: .6rem 1rem; font-weight: 700; margin-bottom: .6rem; }
+</style>
+"""
+
+_SLOT_RULE = (".st-key-slot_{k} {{ background: var(--{k}-bg); border-top: 12px solid var(--{k}); "
+              "border-radius: 14px; padding: 1rem 1.2rem 1.1rem; }}")
+
+
+def inject_css(large_text: bool):
+    rules = "\n".join(_SLOT_RULE.format(k=k) for k in SLOT_ICONS)
+    css = CSS.replace("__BASE__", "22" if large_text else "18").replace("__SLOT_RULES__", rules)
+    st.markdown(css, unsafe_allow_html=True)
+
+
+def esc(value) -> str:
+    """Escape user-derived text before putting it in HTML."""
+    return html.escape(str(value)) if value is not None else ""
+
+
+def disclaimer():
+    st.markdown(f'<div class="ta-disclaimer" role="note">⚠️ {DISCLAIMER}</div>', unsafe_allow_html=True)
+
+
+# --- session state that survives page switches -------------------------------------
+# Streamlit drops a widget's state when its page is not shown, so each widget mirrors
+# a plain session key.
+
+def bind(key: str, default):
+    wkey = f"w_{key}"
+    if wkey not in st.session_state:
+        st.session_state[wkey] = st.session_state.get(key, default)
+    return wkey
+
+
+def sync(key: str):
+    st.session_state[key] = st.session_state[f"w_{key}"]
+
+
+def set_value(key: str, value):
+    st.session_state[key] = value
+    st.session_state[f"w_{key}"] = value
+
+
+def get_plan():
+    return st.session_state.get("plan")
+
+
+def start_date() -> date:
+    return st.session_state.get("start_date") or today()
+
+
+def today() -> date:
+    return datetime.now(ISTANBUL).date()
+
+
+def now_hhmm() -> str:
+    return datetime.now(ISTANBUL).strftime("%H:%M")
+
+
+def fmt_date(d: date, weekday: bool = True) -> str:
+    """'Tuesday, Dec 15, 2026' (or 'Dec 15, 2026')."""
+    text = f"{MONTHS[d.month - 1]} {d.day}, {d.year}"
+    return f"{WEEKDAYS[d.weekday()]}, {text}" if weekday else text
+
+
+def food_label(food):
+    return FOOD_EN.get(food, food) if food else None
+
+
+_UNITS_EN = {"gün": ("day", "days"), "hafta": ("week", "weeks"), "ay": ("month", "months")}
+
+
+def _amount(n: str, unit: str) -> str:
+    one, many = _UNITS_EN[unit]
+    return f"{n} {one if n == '1' else many}"
+
+
+def duration_label(text):
+    """'7 gün' -> '7 days', 'Sürekli' -> 'Ongoing'."""
+    if not text:
+        return None
+    if text == "Sürekli":
+        return "Ongoing"
+    parts = text.split()
+    if len(parts) == 2 and parts[1] in _UNITS_EN:
+        return _amount(parts[0], parts[1])
+    return text
+
+
+def control_label(result):
+    """English follow-up text: a date, or 'in 2 weeks' for relative ones."""
+    if result.control_date:
+        return fmt_date(result.control_date)
+    if result.control_text:
+        parts = result.control_text.split()
+        if len(parts) == 3 and parts[1] in _UNITS_EN:
+            return "in " + _amount(parts[0], parts[1])
+        return result.control_text
+    return None
+
+
+def plan_meds() -> list:
+    """All medications of the current plan: from the text, then added by the user."""
+    plan = get_plan()
+    return plan["meds"] if plan else []
+
+
+def med_label(med) -> str:
+    return med.name or "Medicine with unclear name"
+
+
+def times_key(med) -> str:
+    return f"times_{get_plan()['id']}_{med.uid}"
+
+
+def days_key(med) -> str:
+    return f"days_{get_plan()['id']}_{med.uid}"
+
+
+def weekdays_key(med) -> str:
+    return f"weekdays_{get_plan()['id']}_{med.uid}"
+
+
+def med_schedule(med):
+    """Effective (times, days, error) after user edits.
+
+    Default times are only those the text supports (see schedule.build_times):
+    no time in the text means an empty list, never a guessed one.
+    """
+    text = st.session_state.get(times_key(med), format_times(build_times(med)))
+    times, err = parse_times_text(text)
+    days = st.session_state.get(days_key(med), med.duration_days)
+    days = int(days) if days else None
+    return (times or []), days, err
+
+
+def med_weekdays(med) -> list[int]:
+    return list(st.session_state.get(weekdays_key(med), med.weekdays))
+
+
+def frequency_label(med) -> str:
+    if med.interval_hours:
+        return f"Every {med.interval_hours} hours"
+    if med.frequency:
+        return "Once a day" if med.frequency == 1 else f"{med.frequency} times a day"
+    if med.as_needed:
+        return "As needed"
+    if med.source == "manual":
+        return "Set by you"
+    return MISSING
+
+
+def day_order(t: str) -> int:
+    """Minutes into the dose day; after-midnight doses (00-05) come last."""
+    hh, mm = (int(x) for x in t.split(":"))
+    return (hh + (24 if hh < 5 else 0)) * 60 + mm
+
+
+def doses_for_day(day: date):
+    """Split the plan for one day: (doses, no_time, finished).
+
+    doses: dicts with med, time, key. no_time: meds taken that day but without a
+    clock time. finished: meds whose known duration is over. Meds not scheduled on
+    that weekday are left out.
+    """
+    plan = get_plan()
+    offset = (day - start_date()).days
+    doses, no_time, finished = [], [], []
+    if offset < 0:
+        return doses, no_time, finished
+    for med in plan_meds():
+        times, days, err = med_schedule(med)
+        if days and offset >= days:
+            finished.append(med)
+            continue
+        if day.weekday() not in med_weekdays(med):
+            continue
+        if not times or err:
+            no_time.append(med)
+            continue
+        for t in times:
+            doses.append({"med": med, "time": t, "days": days,
+                          "key": f"taken_{plan['id']}_{day.isoformat()}_{med.uid}_{t}"})
+    doses.sort(key=lambda d: day_order(d["time"]))
+    return doses, no_time, finished
+
+
+NO_TIME_LABEL = "no time written in the text"
+IRREGULAR_MSG = "This interval cannot be shown on a calendar. Ask your doctor or pharmacist."
+
+
+def unclear_labels(med) -> list[str]:
+    if med.source == "manual":
+        return []
+    labels = [FIELD_LABELS[f] for f in med.unclear_fields]
+    if is_irregular_interval(med):
+        labels.append(f"an interval of every {med.interval_hours} hours cannot be shown on a calendar")
+    elif build_times(med) is None and not med.as_needed:
+        labels.append(NO_TIME_LABEL)
+    return labels
+
+
+def need_plan() -> bool:
+    """Show an empty state when no plan exists yet. Returns True if a plan exists."""
+    if get_plan() is not None:
+        return True
+    st.info("There is no plan yet. Enter your discharge summary first and your plan will appear here.")
+    if "ozet" in PAGES:
+        st.page_link(PAGES["ozet"], label="Enter my discharge summary", icon="📝")
+    return False
+
+
+def sos_box(red_flags):
+    from redflags import EMERGENCY_MESSAGE, display_label
+    found = ", ".join(display_label(f) for f in red_flags)
+    st.markdown(
+        f'<div class="ta-sos" role="alert"><strong>🚨 {EMERGENCY_MESSAGE}</strong>'
+        f"<p>Warning signs mentioned in your discharge summary: <b>{esc(found)}</b></p></div>",
+        unsafe_allow_html=True,
+    )

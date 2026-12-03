@@ -28,6 +28,7 @@ def load_sample():
 def build_plan():
     ui.sync("doc_text")  # widget value is newest, whatever the callback order
     st.session_state.pop("unreadable", None)
+    st.session_state.pop("other_lines", None)
     text = st.session_state.get("doc_text") or ""
     if not text.strip():
         st.session_state["plan_msg"] = ("warning", "Please paste your discharge summary or choose a sample.")
@@ -38,6 +39,7 @@ def build_plan():
         st.session_state["plan_msg"] = ("error", "Something went wrong while reading the text. Check the text and try again.")
         return
     st.session_state["unreadable"] = result.unreadable_lines
+    st.session_state["other_lines"] = result.other_lines
     if not result.medications:
         st.session_state.pop("plan", None)
         st.session_state["plan_msg"] = (
@@ -89,6 +91,7 @@ if msg:
     getattr(st, msg[0])(msg[1])
 
 unreadable = st.session_state.get("unreadable") or []
+other_lines = st.session_state.get("other_lines") or []
 
 plan = ui.get_plan()
 if plan:
@@ -111,3 +114,11 @@ if unreadable:
         for u in unreadable:
             st.markdown(f'<p class="ta-source">{ui.esc(u.line)}</p>'
                         f'<p class="ta-unread-reason">{ui.esc(u.reason)}</p>', unsafe_allow_html=True)
+
+if other_lines:
+    with st.expander(f"Other lines in your summary ({len(other_lines)}), not medicine instructions"):
+        st.write("These lines (titles, notes, diagnosis) do not look like medicine instructions, so they "
+                 "are not part of the plan. Check them yourself; if one of them is a medicine, write it on "
+                 "its own line with its dose and how often to take it.")
+        for line in other_lines:
+            st.markdown(f'<p class="ta-source">{ui.esc(line)}</p>', unsafe_allow_html=True)

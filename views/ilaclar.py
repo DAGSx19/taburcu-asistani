@@ -2,8 +2,8 @@
 import streamlit as st
 
 import ui
-from parser import Medication
-from schedule import parse_times_text, slot_for_time
+from parser import Medication, medicine_form
+from schedule import SLOTS, course_info, parse_times_text, slot_for_time
 
 FOODS = ["Not specified", "On an empty stomach", "After eating (on a full stomach)", "Before meals",
          "After meals", "With meals"]
@@ -52,46 +52,121 @@ if ui.need_plan():
     st.write("For each medicine we show, in plain language, what your summary says. If the text gives no "
              "time, we do not suggest one; you can enter the time your doctor told you.")
 
+    today = ui.today()
     unclear_count = sum(1 for m in meds if ui.unclear_labels(m))
+    doses_today, no_time_today, _ = ui.doses_for_day(today)
+    follow_up = (ui.fmt_date(result.control_date, weekday=False) if result.control_date
+                 else ui.control_label(result))
+    stats = [
+        (str(len(meds)), "medicine" if len(meds) == 1 else "medicines", ""),
+        (str(len(doses_today)), "timed doses today", ""),
+        (str(unclear_count), "need attention", " warn" if unclear_count else ""),
+        (ui.esc(follow_up or "Not clear"), "follow-up visit", "" if follow_up else " warn"),
+    ]
+    st.markdown('<div class="ta-stats">' + "".join(
+        f'<div class="ta-stat{cls}"><b>{v}</b><span>{label}</span></div>' for v, label, cls in stats)
+        + "</div>", unsafe_allow_html=True)
     if unclear_count:
         st.warning(f"**{ui.UNCLEAR_MSG}** {unclear_count} medicine(s) have missing or unclear information. "
                    "They are marked in yellow below.", icon="⚠️")
 
+    # A daily grid: which medicine in which part of the day, using only the times we know.
+    rows = []
     for med in meds:
+        times, _days, err = ui.med_schedule(med)
+        cells = []
+        for key, _label in SLOTS:
+            ts = [t for t in times if slot_for_time(t) == key] if not err else []
+            cells.append("<td>" + "".join(f'<span class="ta-chip {key}">{ui.esc(t)}</span>' for t in ts) + "</td>")
+        if not times or err:
+            note = "As needed" if med.as_needed else "No time in the text"
+            cells = [f'<td colspan="4" class="ta-grid-none">{note}</td>']
+        rows.append(f'<tr><th scope="row">{ui.esc(ui.med_label(med))}</th>{"".join(cells)}</tr>')
+    head = "".join(f"<th scope=\"col\" title=\"{label}\">{ui.SLOT_ICONS[k]} <span class=\"ta-slotname\">{label}</span></th>" for k, label in SLOTS)
+    st.markdown('<h3 class="ta-h3">Your day at a glance</h3>'
+                f'<div class="ta-gridwrap"><table class="ta-grid"><thead><tr><th></th>{head}</tr></thead>'
+                f'<tbody>{"".join(rows)}</tbody></table></div>', unsafe_allow_html=True)
+
+    st.markdown('<h3 class="ta-h3">Medicine details</h3>', unsafe_allow_html=True)
+    show = st.segmented_control("Show", ["All medicines", "Needs attention"],
+                                key=ui.bind("med_filter", "All medicines"), on_change=ui.sync,
+                                args=("med_filter",)) or "All medicines"
+    shown = [m for m in meds if show == "All medicines" or ui.unclear_labels(m) or ui.is_irregular_interval(m)]
+    if not shown:
+        st.success("No medicine needs attention. Still check every detail with your doctor.")
+
+    def fact(label, value, is_unclear=False):
+        cls = ' class="unclear"' if is_unclear else ""
+        return f"<dt>{label}</dt><dd{cls}>{value}</dd>"
+
+    for med in shown:
         times, days, err = ui.med_schedule(med)
         unclear = ui.unclear_labels(med)
+        course = course_info(ui.start_date(), today, days, med.duration_text)
         with st.container(border=True, key=f"med_{med.uid}"):
+            badges = ['<span class="ta-badge src">'
+                      + ("Added by you" if med.source == "manual" else "From your summary") + "</span>"]
+            if unclear:
+                badges.append(f'<span class="ta-badge warn">{len(unclear)} unclear</span>')
+            else:
+                badges.append('<span class="ta-badge ok">Details complete</span>')
+            state_text = {"active": f"Day {course['day']} of {course['total']}", "upcoming": "Not started yet",
+                          "finished": "Course finished", "ongoing": "Ongoing", "unknown": ""}[course["state"]]
+            if state_text:
+                badges.append(f'<span class="ta-badge course {course["state"]}">{state_text}</span>')
             st.markdown(f'<div class="ta-medhead">{ui.esc(ui.med_label(med))}'
-                        f'<span>{ui.esc(med.dose or "")}</span></div>', unsafe_allow_html=True)
+                        f'<span>{ui.esc(med.dose or "")}</span></div>'
+                        f'<div class="ta-badges">{"".join(badges)}</div>', unsafe_allow_html=True)
 
             chips = "".join(f'<span class="ta-chip {slot_for_time(t)}">{ui.esc(t)}</span>' for t in times)
             if not chips:
                 chips = "Taken as needed" if med.as_needed else "No time written in the text"
-            if days:
-                dur = (f"{days} day" + ("" if days == 1 else "s")) if days != med.duration_days \
-                    else ui.esc(ui.duration_label(med.duration_text))
-            elif med.duration_text:
-                dur = ui.esc(ui.duration_label(med.duration_text)) + " (you can enter the number of days below for the calendar)"
-            else:
-                dur = "Duration unclear" if med.source == "manual" else ui.MISSING
             wd = ui.med_weekdays(med)
             day_text = "Every day" if len(wd) == 7 else ", ".join(ui.WEEKDAYS[d] for d in wd) or "No days selected"
+            per_day = (f"{len(times)} dose" + ("" if len(times) == 1 else "s") + " a day") if times and not err else None
+            form = medicine_form(med.raw_line)
 
-            def fact(label, value, is_unclear=False):
-                cls = ' class="unclear"' if is_unclear else ""
-                return f"<dt>{label}</dt><dd{cls}>{value}</dd>"
+            left, right = st.columns([3, 2], gap="medium")
+            with left:
+                st.markdown(
+                    '<h4 class="ta-h4">How to take</h4><dl class="ta-facts">'
+                    + fact("Dose", ui.esc(med.dose or ui.MISSING), "dose" in med.unclear_fields)
+                    + fact("Form", ui.esc(form or "Not stated in the text"))
+                    + fact("How often", ui.esc(ui.frequency_label(med))
+                           + (f' <small>({per_day})</small>' if per_day and med.interval_hours else ""),
+                           "frequency" in med.unclear_fields)
+                    + fact("Times", chips, not times and not med.as_needed)
+                    + fact("Which days", ui.esc(day_text), not wd)
+                    + fact("With food", ui.esc(ui.food_label(med.food) or ui.MISSING), "food" in med.unclear_fields)
+                    + "</dl>",
+                    unsafe_allow_html=True,
+                )
+            with right:
+                if days:
+                    how_long = f"{days} day" + ("" if days == 1 else "s")
+                elif med.duration_text:
+                    how_long = ui.esc(ui.duration_label(med.duration_text))
+                else:
+                    how_long = "Duration unclear" if med.source == "manual" else ui.MISSING
+                rows_c = fact("How long", how_long, not days and course["state"] != "ongoing")
+                rows_c += fact("First day", ui.esc(ui.fmt_date(course["start"], weekday=False)))
+                if course["end"]:
+                    rows_c += fact("Last day", ui.esc(ui.fmt_date(course["end"], weekday=False)))
+                elif course["state"] == "ongoing":
+                    rows_c += fact("Last day", "No end date written")
+                else:
+                    rows_c += fact("Last day", ui.MISSING, True)
+                st.markdown(f'<h4 class="ta-h4">Course</h4><dl class="ta-facts course">{rows_c}</dl>',
+                            unsafe_allow_html=True)
+                if course["state"] == "active":
+                    st.progress(course["day"] / course["total"],
+                                text=f"{course['left']} day" + ("" if course["left"] == 1 else "s")
+                                + " left, including today")
+                elif course["state"] == "upcoming":
+                    st.caption(f"Starts on {ui.fmt_date(course['start'])}.")
+                elif course["state"] == "finished":
+                    st.caption("The written number of days is over. Ask your doctor before stopping or continuing.")
 
-            st.markdown(
-                '<dl class="ta-facts">'
-                + fact("Dose", ui.esc(med.dose or ui.MISSING), "dose" in med.unclear_fields)
-                + fact("How often", ui.esc(ui.frequency_label(med)), "frequency" in med.unclear_fields)
-                + fact("Times", chips, not times and not med.as_needed)
-                + fact("Which days", ui.esc(day_text), not wd)
-                + fact("How long", dur, not days)
-                + fact("With food", ui.esc(ui.food_label(med.food) or ui.MISSING), "food" in med.unclear_fields)
-                + "</dl>",
-                unsafe_allow_html=True,
-            )
             if unclear:
                 st.warning(f"Not clear: {', '.join(unclear)}. {ui.UNCLEAR_MSG}", icon="⚠️")
             if ui.is_irregular_interval(med):

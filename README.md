@@ -9,7 +9,7 @@ A small competition prototype that turns a hospital discharge summary written by
 - It does not diagnose and adds no new medical information; it only interprets the text you enter.
 - It **never guesses** a dose, frequency or duration that is unclear in the text; it shows a yellow warning instead.
 - **It does not invent times:** a frequency such as "günde 2 kez" (twice a day) never becomes clock times. Times are shown only when the text writes them (`08:00`, `saat 9'da`), names a single time of day (`akşamları` → 21:00), or gives an interval that divides 24 (`8 saatte bir` → starting at 08:00). The user can enter the time for a medicine that has none.
-- **It does not skip lines silently:** every line it cannot read is shown, with the reason, under "These lines could not be read". A line that seems to contain more than one medicine is not added to the plan; it is shown there too.
+- **It does not skip lines silently:** every line that looks like a medicine instruction (a dose unit, "günde 2 kez", "8 saatte bir", "tok karnına", a clock time, or a bare medicine-like name) but cannot be read is shown, with the reason, under "These lines could not be read". A line that seems to contain more than one medicine is not added to the plan; it is shown there too. Titles, patient and diagnosis lines are listed in a collapsed "Other lines in your summary" box.
 - It runs fully locally: no external API, internet connection, login or database.
 - The entered text is not written to disk or logged (it lives only in the memory of the open browser session). Streamlit usage statistics are turned off in `.streamlit/config.toml`.
 
@@ -50,9 +50,9 @@ Switch pages from the top menu (on phones, from the buttons at the top of the pa
 
 | Page | What it does |
 |---|---|
-| 📝 Enter summary | Paste a discharge summary or choose a sample, choose the start date, press **Create plan**. Lines that could not be read are listed below the plan. |
+| 📝 Enter summary | Paste a discharge summary or choose a sample, choose the start date, press **Create plan**. Medicine-like lines that could not be read are listed below the plan; other lines (titles, diagnosis) are in a collapsed box. |
 | ☀️ Today | Four compartments, like a pill organizer: Morning, Midday, Evening, Night. The next medicine is shown in large type, and each dose has a **Taken** checkbox. Medicines whose number of days is not written are marked **Duration unclear**. A day-by-day plan for the next 7 days is shown at the bottom. |
-| 💊 My medicines | For each medicine: dose, frequency, times, which days, duration, relation to food, and the original line from the summary. Unclear information is marked in yellow. Times, number of days and weekdays can be changed here. A medicine that is not in the summary can be added under **Add a medicine** (it is shown as "Medicine added by you"). |
+| 💊 My medicines | A summary strip (medicines, timed doses today, how many need attention, follow-up visit), a "Your day at a glance" table (morning / midday / evening / night) and a filter for medicines that need attention. Each medicine card has **How to take** (dose, form such as tablet or syrup only if the text names it, how often, times, which days, relation to food) and **Course** (how long, first day, last day, "Day X of N" and days left; no end date is guessed), plus the original line from the summary. Unclear information is marked in yellow. Times, number of days and weekdays can be changed here. A medicine that is not in the summary can be added under **Add a medicine** (it is shown as "Medicine added by you"). |
 | ⏰ Reminders | Downloads a calendar file (.ics). Every medicine that will go into the calendar is listed with its source line; the download button stays disabled until **I have checked the information** is ticked. The confirmation resets whenever the plan, times or medicines change. Medicines without a time or number of days, and intervals that do not divide 24 (e.g. every 5 hours), are not added to the calendar, and the reason is shown. Relative follow-up dates such as "2 hafta sonra" (in 2 weeks) are not added either; a warning is shown. |
 | 🚨 Emergency | If the summary contains any of the listed warning-sign words, a 112 warning is shown; signs are shown in English and Turkish, e.g. "chest pain (göğüs ağrısı)". Otherwise it says "None of the listed warning-sign words were found in this text. This is not a guarantee."; the 112 warning and the **Call 112** button are always visible. You can add family members' numbers and call them with one tap. |
 
@@ -65,7 +65,7 @@ Accessibility: the **Atkinson Hyperlegible Next** typeface, designed for low-vis
 ## Demo steps (3 sample texts)
 
 1. **Sample 1: Normal discharge summary**
-   - On **Enter summary**, choose the sample and press **Create plan**. It says "Your plan is ready: 4 medicine(s) found". Non-medicine lines such as the title, patient and diagnosis appear under "These lines could not be read".
+   - On **Enter summary**, choose the sample and press **Create plan**. It says "Your plan is ready: 4 medicine(s) found". Non-medicine lines such as the title, patient and diagnosis appear in the collapsed "Other lines in your summary" box, not as errors.
    - On **Today**, medicines are grouped by time of day. Augmentin and Metformin have their times written in the text; Pantoprazol says "sabah" (morning) → 09:00; Parol `6 saatte bir` (every 6 hours) → 08:00, 14:00, 20:00, 02:00. Tick a dose as **Taken** and the progress bar fills.
    - On **My medicines**, change a medicine's times (e.g. `07:30, 19:30`). The Today page updates immediately.
    - On **Reminders**, check the list, tick **I have checked the information**, choose "10 minutes before" and press **Download calendar**. The follow-up date (Dec 15, 2026) is added as an all-day event.

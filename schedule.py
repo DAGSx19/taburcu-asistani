@@ -75,3 +75,26 @@ def slot_for_time(t: str) -> str:
     if 17 <= hour < 22:
         return "aksam"
     return "gece"
+
+
+def course_info(start, today, days, duration_text):
+    """Where the patient is in a medicine course, from the written duration only.
+
+    state: "active", "upcoming", "finished", "ongoing" (text says Sürekli) or
+    "unknown" (no duration). No end date is ever guessed.
+    """
+    from datetime import timedelta
+    info = {"state": "unknown", "start": start, "end": None, "day": None, "total": days, "left": None}
+    if not days:
+        if duration_text == "Sürekli":
+            info["state"] = "ongoing"
+        return info
+    info["end"] = start + timedelta(days=days - 1)
+    offset = (today - start).days
+    if offset < 0:
+        info.update(state="upcoming", left=days)
+    elif offset >= days:
+        info.update(state="finished", left=0)
+    else:
+        info.update(state="active", day=offset + 1, left=days - offset)  # left includes today
+    return info

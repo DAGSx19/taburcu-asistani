@@ -166,8 +166,16 @@ def test_unreadable_lines_are_shown_under_plan():
     at = _text_plan("Taburcu ilaçları:\nParol 500 mg 08:00, 5 gün\nParol 500 mg ve Augmentin 1000 mg, 7 gün")
     md = _md(at)
     assert "These lines could not be read" in [h.value for h in at.subheader]
-    assert "Taburcu ilaçları:" in md and "Parol 500 mg ve Augmentin 1000 mg, 7 gün" in md
+    assert "Parol 500 mg ve Augmentin 1000 mg, 7 gün" in md
     assert "more than one medicine" in md
+    # the header line is not listed as unreadable; it sits in a collapsed "other lines" box
+    assert "Taburcu ilaçları:" in md
+    assert any(e.label.startswith("Other lines") for e in at.expander)
+
+
+def test_sample_headers_do_not_show_unreadable_section():
+    at = _plan("Sample 1: Normal discharge summary")
+    assert "These lines could not be read" not in [h.value for h in at.subheader]
 
 
 # 3) Emergency wording is never reassuring
@@ -273,3 +281,29 @@ def test_country_changes_emergency_number_and_contact_format():
     at.text_input[1].input("(555) 000-0000")
     at.button(key="FormSubmitter:contact_form-Add number").click().run()
     assert any(b.proto.url == "tel:+15550000000" for b in at.get("link_button"))
+
+
+# Medicine page details
+def test_medicine_card_shows_course_and_how_to_take():
+    at = _plan("Sample 1: Normal discharge summary")
+    _go(at, "ilaclar")
+    md = _md(at)
+    assert "How to take" in md and "Course" in md
+    assert "Day 1 of 7" in md and "Last day" in md
+    assert "Not stated in the text" in md  # form of Augmentin is not written
+
+
+def test_medicine_page_filter_needs_attention():
+    at = _plan("Sample 2: Dose / frequency unclear")
+    _go(at, "ilaclar")
+    at.segmented_control(key="w_med_filter").set_value("Needs attention").run()
+    names = [m.value for m in at.markdown if 'class="ta-medhead"' in m.value]
+    assert any("Coumadin" in n for n in names)
+
+
+def test_medicine_page_filter_when_nothing_is_unclear():
+    at = _plan("Sample 1: Normal discharge summary")
+    _go(at, "ilaclar")
+    at.segmented_control(key="w_med_filter").set_value("Needs attention").run()
+    assert not [m for m in at.markdown if 'class="ta-medhead"' in m.value]
+    assert any("No medicine needs attention" in s.value for s in at.success)

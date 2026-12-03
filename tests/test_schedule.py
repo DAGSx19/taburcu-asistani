@@ -60,3 +60,27 @@ def test_parse_user_times():
 def test_slot_for_time():
     assert [slot_for_time(t) for t in ["08:00", "14:00", "21:00", "23:00", "02:00"]] == \
         ["sabah", "ogle", "aksam", "gece", "gece"]
+
+
+# --- medicine course (start, end, day X of N) -------------------------------
+
+from datetime import date as _d
+
+from schedule import course_info
+
+
+def test_course_active():
+    c = course_info(_d(2026, 12, 1), _d(2026, 12, 3), 7, "7 gün")
+    assert c == {"state": "active", "start": _d(2026, 12, 1), "end": _d(2026, 12, 7), "day": 3, "total": 7, "left": 5}
+
+
+def test_course_upcoming_and_finished():
+    assert course_info(_d(2026, 12, 5), _d(2026, 12, 3), 7, None)["state"] == "upcoming"
+    c = course_info(_d(2026, 12, 1), _d(2026, 12, 8), 7, None)
+    assert c["state"] == "finished" and c["left"] == 0
+
+
+def test_course_without_days_is_never_guessed():
+    assert course_info(_d(2026, 12, 1), _d(2026, 12, 3), None, "Sürekli")["state"] == "ongoing"
+    c = course_info(_d(2026, 12, 1), _d(2026, 12, 3), None, None)
+    assert c["state"] == "unknown" and c["end"] is None

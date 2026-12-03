@@ -126,7 +126,38 @@ div.ta-medhead span { font-weight: 600; color: var(--muted); font-size: 1.15rem;
   font-weight: 700; color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-line); }
 .ta-confirm li { margin-bottom: .7rem; }
 .ta-note { font-size: .95rem; color: var(--blue); font-weight: 600; }
-@media (max-width: 640px) { .ta-facts { grid-template-columns: 1fr; } .ta-facts dd { margin-bottom: .4rem; } }
+.ta-badges { margin: .35rem 0 .2rem; display: flex; flex-wrap: wrap; gap: .4rem; }
+.ta-badge { border-radius: 999px; padding: .05rem .7rem; font-size: .9rem; font-weight: 700; border: 1px solid var(--line); color: var(--muted); background: #fff; }
+.ta-badge.warn { color: var(--warn); background: var(--warn-bg); border-color: var(--warn-line); }
+.ta-badge.ok { color: #1d6b3a; background: #e9f6ee; border-color: #9fd3b2; }
+.ta-badge.course.active { color: #fff; background: var(--blue); border-color: var(--blue); }
+.ta-badge.course.finished { color: var(--ink); background: var(--line); }
+h4.ta-h4 { font-size: 1.05rem; color: var(--muted); font-weight: 700; margin: .6rem 0 0; padding: 0; }
+h3.ta-h3 { margin-top: 1.4rem; }
+.ta-facts.course { grid-template-columns: 6.5rem 1fr; }
+.ta-facts small { font-weight: 500; color: var(--muted); }
+.ta-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; margin: .8rem 0 1rem; }
+.ta-stat { border: 2px solid var(--line); border-radius: 12px; padding: .6rem .9rem; background: #fff; }
+.ta-stat b { display: block; font-size: 1.35rem; color: var(--ink); line-height: 1.25; }
+.ta-stat span { color: var(--muted); font-size: .95rem; }
+.ta-stat.warn { border-color: var(--warn-line); background: var(--warn-bg); }
+.ta-stat.warn b { color: var(--warn); }
+.ta-gridwrap { overflow-x: auto; margin-bottom: .6rem; }
+.ta-grid { width: 100%; border-collapse: separate; border-spacing: 0; border: 2px solid var(--line); border-radius: 12px; overflow: hidden; }
+.ta-grid th, .ta-grid td { padding: .5rem .7rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.ta-grid thead th { background: #f6f8fb; color: var(--muted); font-size: .95rem; white-space: nowrap; }
+.ta-grid tbody th { color: var(--ink); font-weight: 800; white-space: nowrap; }
+.ta-grid tbody tr:last-child th, .ta-grid tbody tr:last-child td { border-bottom: 0; }
+.ta-grid .ta-chip { margin-bottom: 0; }
+.ta-grid-none { color: var(--warn); font-style: italic; }
+@media (max-width: 640px) { .ta-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ta-grid .ta-slotname { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .ta-grid th, .ta-grid td { padding: .4rem .25rem; }
+  .ta-grid tbody th { font-size: .85rem; padding-left: .5rem; }
+  .ta-grid thead th { text-align: center; font-size: 1.2rem; }
+  .ta-grid tbody th { white-space: normal; }
+  .ta-grid span.ta-chip { padding: 0 .3rem; font-size: .8rem; border-width: 1.5px; margin: 0 0 .15rem; } }
+@media (max-width: 640px) { .ta-facts, .ta-facts.course { grid-template-columns: 6.5rem 1fr; gap: .3rem .6rem; } }
 
 /* Emergency */
 .ta-sos { background: var(--danger-bg); border: 3px solid var(--danger); border-radius: 16px; padding: 1.2rem 1.4rem; color: var(--danger); }

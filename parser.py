@@ -103,6 +103,7 @@ class ParseResult:
     control_text: str | None = None
     unclear_fields: list[str] = field(default_factory=list)
     unreadable_lines: list[UnreadableLine] = field(default_factory=list)
+    other_lines: list[str] = field(default_factory=list)  # headers / narrative, no medicine signs
 
 
 def _to_number(token: str):
@@ -232,6 +233,43 @@ def has_multiple_drugs(line: str) -> bool:
     return False
 
 
+MED_HINT_RE = re.compile(
+    r"günde\s+\S+\s+(?:kez|kere|defa|sefer)|saatte\s+bir|gerektiğinde|ihtiyaç\s+halinde"
+    r"|aç\s+karn|tok\s+karn|yemekten|yemekle|\d\s*[x×]\s*\d|\b\d{1,2}[:.]\d{2}\b"
+)
+
+
+FORMS = [  # (Turkish word in the text, English label); first match wins
+    (r"\bşurup", "Syrup"), (r"\bkapsül", "Capsule"), (r"\b(?:tablet|tb)\b|\btablet", "Tablet"),
+    (r"\bpuf|\binhaler", "Inhaler (puffs)"), (r"\bdamla", "Drops"), (r"\bampul|\benjeksiyon|\biğne", "Injection"),
+    (r"\bkrem|\bpomad|\bmerhem", "Cream / ointment"), (r"\bşase|\bsaşe", "Sachet"),
+    (r"\bfitil", "Suppository"), (r"\bölçek|\bkaşık|\d\s*ml\b", "Liquid"),
+]
+
+
+def medicine_form(line: str) -> str | None:
+    """The medicine's form, only if the line names it (tablet, syrup, puff...)."""
+    low = tr_lower(line)
+    for pattern, label in FORMS:
+        if re.search(pattern, low):
+            return label
+    return None
+
+
+def looks_like_medicine(line: str) -> bool:
+    """True if a line that failed to parse may still hold medicine information.
+
+    Signs: a dose unit, a frequency/interval/food phrase, a clock time, or a
+    bare 1-2 word line (could be a medicine name). Headers ending in ':' and
+    sentences ending in '.' without such signs are treated as other text.
+    """
+    low = tr_lower(line).strip()
+    if DOSE_RE.search(low) or BARE_UNIT_RE.search(low) or MED_HINT_RE.search(low):
+        return True
+    words = low.split()
+    return len(words) <= 2 and not low.endswith((":", ".")) and not any(c.isdigit() for c in low)
+
+
 def parse_line(line: str) -> Medication | None:
     """Parse one line. Returns None if the line holds no medication."""
     low = tr_lower(line)
@@ -288,7 +326,8 @@ def parse_discharge(text: str) -> ParseResult:
     """Parse a whole discharge summary. Never raises on odd input.
 
     Every non-empty line ends up either as a medication, as the follow-up date,
-    or in unreadable_lines with a reason.
+    in unreadable_lines with a reason (if it looks medicine-like), or in
+    other_lines (headers and narrative).
     """
     result = ParseResult()
     if not text or not text.strip():
@@ -311,7 +350,10 @@ def parse_discharge(text: str) -> ParseResult:
             continue
         med = parse_line(line)
         if med is None:
-            result.unreadable_lines.append(UnreadableLine(line, REASON_NO_MED))
+            if looks_like_medicine(line):
+                result.unreadable_lines.append(UnreadableLine(line, REASON_NO_MED))
+            else:
+                result.other_lines.append(line)
         else:
             result.medications.append(med)
     if result.control_text is None:

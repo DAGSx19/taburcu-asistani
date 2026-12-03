@@ -129,9 +129,20 @@ def _lines(result):
 
 
 def test_unreadable_lines_are_listed():
-    r = parse_discharge("Taburcu ilaçları:\nParol 500 mg günde 3 kez tok, 5 gün\nBol su için.\n\n")
+    r = parse_discharge("Taburcu ilaçları:\nParol 500 mg günde 3 kez tok, 5 gün\nBol su için.\n"
+                        "günde 2 kez tok karnına\n8 saatte bir\nLasix\n\n")
     assert [m.name for m in r.medications] == ["Parol"]
-    assert _lines(r) == ["Taburcu ilaçları:", "Bol su için."]
+    # medicine-like lines that could not be parsed are reported ...
+    assert _lines(r) == ["günde 2 kez tok karnına", "8 saatte bir", "Lasix"]
+    # ... headers and narrative go to other_lines, still never silently dropped
+    assert r.other_lines == ["Taburcu ilaçları:", "Bol su için."]
+
+
+def test_sample_headers_are_not_reported_as_unreadable():
+    for f in SAMPLES.glob("*.txt"):
+        r = parse_discharge(f.read_text(encoding="utf-8"))
+        assert not any(l.startswith(("TABURCU", "Hasta:", "Tanı:")) for l in _lines(r)), f.name
+        assert any(l.startswith("Hasta:") for l in r.other_lines), f.name
 
 
 def test_control_line_without_date_is_unreadable():
@@ -163,3 +174,16 @@ def test_samples_have_no_multi_drug_lines():
     for f in SAMPLES.glob("*.txt"):
         r = parse_discharge(f.read_text(encoding="utf-8"))
         assert not any("more than one" in u.reason for u in r.unreadable_lines), f.name
+
+
+# --- medicine form, only when the text names it -----------------------------
+
+from parser import medicine_form
+
+
+def test_medicine_form_from_text_only():
+    assert medicine_form("Coumadin 5 mg yarım ya da 1 tablet akşamları") == "Tablet"
+    assert medicine_form("Ventolin 2 puf gerektiğinde") == "Inhaler (puffs)"
+    assert medicine_form("Amoksisilin şurup 5 ml günde 3 kez") == "Syrup"
+    assert medicine_form("Omeprazol 20 mg kapsül") == "Capsule"
+    assert medicine_form("Augmentin 1000 mg 2x1") is None  # mg alone says nothing about the form

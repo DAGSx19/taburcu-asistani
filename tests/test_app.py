@@ -21,7 +21,7 @@ def _new():
 
 def _plan(label):
     at = _new()
-    at.selectbox[0].set_value(label).run()
+    at.selectbox(key="w_sample").set_value(label).run()
     at.button[0].click().run()
     assert not at.exception
     return at
@@ -261,3 +261,15 @@ def test_emergency_contacts_session_only():
     at.text_input[1].input("abc")
     at.button(key="FormSubmitter:contact_form-Add number").click().run()
     assert any("is not valid" in e.value for e in at.error)
+
+
+def test_country_changes_emergency_number_and_contact_format():
+    at = _plan("Sample 3: Contains red flags")
+    at.selectbox(key="w_country").set_value("US").run()
+    assert "call 911 immediately" in _md(at)
+    _go(at, "acil")
+    assert any("Call 911" in b.proto.label for b in at.get("link_button"))
+    at.text_input[0].input("Mom")
+    at.text_input[1].input("(555) 000-0000")
+    at.button(key="FormSubmitter:contact_form-Add number").click().run()
+    assert any(b.proto.url == "tel:+15550000000" for b in at.get("link_button"))

@@ -91,7 +91,7 @@ if ui.need_plan():
 
         ics = build_ics([{k: v for k, v in it.items() if k != "med"} for it in items],
                         ui.start_date(), result.control_date, alarm_minutes=ALARMS[choice])
-        st.download_button("📅 Download calendar", data=ics.encode("utf-8"), file_name="taburcu_plani.ics",
+        st.download_button("📅 Download calendar", data=ics.encode("utf-8"), file_name="discharge_plan.ics",
                            mime="text/calendar", type="primary", disabled=bool(problems) or not confirmed)
         if not confirmed:
             st.caption("To download, first tick \"I have checked the information\".")

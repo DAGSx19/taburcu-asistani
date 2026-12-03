@@ -5,6 +5,7 @@ from pathlib import Path
 
 import streamlit as st
 
+import countries
 from schedule import build_times, format_times, is_irregular_interval, parse_times_text
 
 APP_DIR = Path(__file__).parent
@@ -232,6 +233,10 @@ def control_label(result):
     return None
 
 
+def country():
+    return countries.get(st.session_state.get("country", countries.DEFAULT))
+
+
 def plan_meds() -> list:
     """All medications of the current plan: from the text, then added by the user."""
     plan = get_plan()
@@ -344,10 +349,10 @@ def need_plan() -> bool:
 
 
 def sos_box(red_flags):
-    from redflags import EMERGENCY_MESSAGE, display_label
+    from redflags import display_label, emergency_message
     found = ", ".join(display_label(f) for f in red_flags)
     st.markdown(
-        f'<div class="ta-sos" role="alert"><strong>🚨 {EMERGENCY_MESSAGE}</strong>'
+        f'<div class="ta-sos" role="alert"><strong>🚨 {emergency_message(country().emergency)}</strong>'
         f"<p>Warning signs mentioned in your discharge summary: <b>{esc(found)}</b></p></div>",
         unsafe_allow_html=True,
     )

@@ -43,9 +43,12 @@ RED_FLAGS = [
 
 _COMPILED = [(label, re.compile(pattern)) for label, pattern in RED_FLAGS]
 
-EMERGENCY_MESSAGE = (
-    "If you have any of these symptoms, call 112 immediately or go to the nearest emergency department."
-)
+def emergency_message(number: str = "112") -> str:
+    return (f"If you have any of these symptoms, call {number} immediately "
+            "or go to the nearest emergency department.")
+
+
+EMERGENCY_MESSAGE = emergency_message("112")
 
 # English names shown to the user; matching above stays on the Turkish text.
 LABELS_EN = {

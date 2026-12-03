@@ -56,6 +56,8 @@ Switch pages from the top menu (on phones, from the buttons at the top of the pa
 | ⏰ Reminders | Downloads a calendar file (.ics). Every medicine that will go into the calendar is listed with its source line; the download button stays disabled until **I have checked the information** is ticked. The confirmation resets whenever the plan, times or medicines change. Medicines without a time or number of days, and intervals that do not divide 24 (e.g. every 5 hours), are not added to the calendar, and the reason is shown. Relative follow-up dates such as "2 hafta sonra" (in 2 weeks) are not added either; a warning is shown. |
 | 🚨 Emergency | If the summary contains any of the listed warning-sign words, a 112 warning is shown; signs are shown in English and Turkish, e.g. "chest pain (göğüs ağrısı)". Otherwise it says "None of the listed warning-sign words were found in this text. This is not a guarantee."; the 112 warning and the **Call 112** button are always visible. You can add family members' numbers and call them with one tap. |
 
+**Country:** the selector at the top of every page sets the emergency number used in all warnings and in the **Call** button (e.g. Türkiye 112, United States 911, United Kingdom 999, Australia 000), and how family phone numbers are read: a local number is converted to international form with that country's calling code (e.g. `0555 000 00 00` → `+905550000000`); a number starting with `+` is kept as typed. The table lives in `countries.py` (15 countries, no external data). Times in the calendar file always use the Europe/Istanbul time zone.
+
 Plans, manually added medicines, "Taken" marks and family numbers are kept only in memory while the browser is open; nothing is saved, and they are cleared when the page is reloaded.
 
 Accessibility: the **Atkinson Hyperlegible Next** typeface, designed for low-vision readers, ships with the app (`static/`, SIL OFL licence; no internet needed). The **Large text** switch at the top enlarges all text. Colours are high-contrast, and each time of day (morning, midday, evening, night) uses the same colour on every page.
@@ -87,9 +89,10 @@ If you press **Create plan** with empty or unrecognised text, the app does not c
 | `schedule.py` | Never invents times; only turns what the text says into clock times: written times, a single time of day (morning 09:00, midday 14:00, evening 21:00, night 22:00) and intervals that divide 24 (1, 2, 3, 4, 6, 8, 12 hours; starting at 08:00). Gives no times for intervals such as 5 or 7 hours. Sorts times into the time-of-day compartments. |
 | `redflags.py` | Looks for red-flag phrases, handling Turkish upper/lower case correctly (İ→i, I→ı). |
 | `ics_export.py` | RFC 5545 calendar (Europe/Istanbul, CRLF, 75-octet line folding, text escaping). One repeating event with a reminder for each dose time. |
+| `countries.py` | Built-in country table: emergency numbers, calling codes and phone number lengths; turns a typed phone number into an international `tel:` link. |
 | `.streamlit/config.toml` | Colour theme and typeface; usage statistics and the first-run e-mail prompt are off; the app is served on this computer only. |
 | `samples/` | 3 made-up Turkish discharge summaries |
-| `tests/` | pytest tests (parsing, times, red flags, .ics, all pages) |
+| `tests/` | pytest tests (parsing, times, red flags, .ics, countries, all pages) |
 
 ### Deliberate safety rules
 
@@ -108,4 +111,5 @@ If you press **Create plan** with empty or unrecognised text, the app does not c
 - When specific weekdays are chosen, doses after midnight (e.g. "8 saatte bir" → 00:00) can shift by one day on Today and in the calendar.
 - The medicine name must come before the dose (in `500 mg Parol` the name is not found and a warning is shown).
 - Lines containing "kontrol" are read as follow-up information, not as medicines.
+- The country table is small and hand-made; check the emergency number for your country before relying on it.
 - The red-flag check is keyword-based and does not understand negation ("göğüs ağrısı yok", no chest pain), so it errs on the side of caution.

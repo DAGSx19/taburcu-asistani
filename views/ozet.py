@@ -43,7 +43,8 @@ def build_plan():
         st.session_state["plan_msg"] = (
             "warning",
             "No medicine information was found in the text. Write each medicine on its own line, "
-            "for example: Parol 500 mg günde 3 kez tok karnına, 5 gün",
+            "for example (in Turkish): Parol 500 mg günde 3 kez tok karnına, 5 gün "
+            "(Parol 500 mg 3 times a day after eating, 5 days)",
         )
         return
     old = ui.get_plan()
@@ -74,7 +75,7 @@ st.subheader("1. Paste the text")
 st.selectbox("You can also choose a ready-made sample to try", [OWN_TEXT, *SAMPLES],
              key=ui.bind("sample", OWN_TEXT), on_change=load_sample)
 st.text_area("Discharge summary", key=ui.bind("doc_text", ""), on_change=ui.sync, args=("doc_text",),
-             height=280, placeholder="Example: Metformin 1000 mg günde 2 kez yemekten sonra, 30 gün")
+             height=280, placeholder="Example (in Turkish): Metformin 1000 mg günde 2 kez yemekten sonra, 30 gün\n(Metformin 1000 mg twice a day after meals, 30 days)")
 
 st.subheader("2. Choose the date you start your medicines")
 st.date_input("Start date", key=ui.bind("start_date", ui.today()), on_change=ui.sync,
@@ -104,7 +105,8 @@ if plan:
 if unreadable:
     st.subheader("These lines could not be read")
     st.write("These lines were not added to the plan. If they contain medicine information, ask your doctor "
-             "or pharmacist, or rewrite the line like \"Parol 500 mg günde 3 kez tok karnına, 5 gün\".")
+             "or pharmacist, or rewrite the line in Turkish like \"Parol 500 mg günde 3 kez tok karnına, 5 gün\" "
+             "(Parol 500 mg 3 times a day after eating, 5 days).")
     with st.container(border=True, key="unreadable_box"):
         for u in unreadable:
             st.markdown(f'<p class="ta-source">{ui.esc(u.line)}</p>'

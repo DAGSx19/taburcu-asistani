@@ -1,26 +1,28 @@
-"""Page: red-flag keyword result, 112, and the user's own emergency contacts (session only)."""
-import re
-
+"""Page: red-flag keyword result, the country's emergency number, and the user's own
+emergency contacts (session only)."""
 import streamlit as st
 
+import countries
 import ui
 
 NOT_FOUND_MSG = "None of the listed warning-sign words were found in this text. This is not a guarantee."
-ALWAYS_112 = "If you feel unwell, do not wait: call 112 or go to the nearest emergency department."
-PHONE_RE = re.compile(r"^\+?[\d\s()-]{3,20}$")
+
+
+def always_call(number: str) -> str:
+    return f"If you feel unwell, do not wait: call {number} or go to the nearest emergency department."
 
 
 def add_contact():
     name = (st.session_state.get("contact_name") or "").strip()
-    phone = (st.session_state.get("contact_phone") or "").strip()
-    digits = re.sub(r"\D", "", phone)
+    raw = (st.session_state.get("contact_phone") or "").strip()
     if not name:
         st.session_state["contact_msg"] = ("error", "Enter the person's name.")
         return
-    if not PHONE_RE.match(phone) or not (3 <= len(digits) <= 15):
-        st.session_state["contact_msg"] = ("error", "The phone number is not valid. Example: 0555 000 00 00")
+    e164, err = countries.normalize_phone(raw, ui.country())
+    if err:
+        st.session_state["contact_msg"] = ("error", err)
         return
-    st.session_state.setdefault("contacts", []).append({"name": name, "phone": phone})
+    st.session_state.setdefault("contacts", []).append({"name": name, "phone": raw, "tel": e164})
     st.session_state["contact_name"] = ""
     st.session_state["contact_phone"] = ""
 
@@ -30,33 +32,38 @@ def remove_contact(n):
 
 
 st.title("Emergency")
+country = ui.country()
 
 plan = ui.get_plan()
 if plan and plan["red_flags"]:
     ui.sos_box(plan["red_flags"])
 elif plan:
     st.info(NOT_FOUND_MSG)
-    st.markdown(f'<div class="ta-sos" role="alert"><strong>🚨 {ALWAYS_112}</strong></div>',
+    st.markdown(f'<div class="ta-sos" role="alert"><strong>🚨 {ui.esc(always_call(country.emergency))}</strong></div>',
                 unsafe_allow_html=True)
 else:
     st.write("When you enter your discharge summary, any listed warning-sign words it mentions will be shown here.")
-    st.markdown(f'<div class="ta-sos" role="alert"><strong>🚨 {ALWAYS_112}</strong></div>',
+    st.markdown(f'<div class="ta-sos" role="alert"><strong>🚨 {ui.esc(always_call(country.emergency))}</strong></div>',
                 unsafe_allow_html=True)
 st.write("")
-st.link_button("📞 Call 112", "tel:112", type="primary")
-st.caption("If your device cannot make calls, dial 112 by hand.")
+st.link_button(f"📞 Call {country.emergency}", f"tel:{country.emergency}", type="primary")
+extra = f" Other emergency numbers in {country.name}: {country.also}." if country.also else ""
+st.caption(f"Emergency number for {country.name}: {country.emergency}.{extra} "
+           f"If your device cannot make calls, dial {country.emergency} by hand. "
+           "You can change the country at the top of the page.")
 
 st.subheader("My family and contacts")
-st.write("Add family members or people close to you whom you want to call in an emergency. "
-         "Numbers are kept only while this browser is open and are not saved anywhere.")
+st.write(f"Add family members or people close to you whom you want to call in an emergency. "
+         f"Numbers are read as {country.name} numbers ({country.dial}) unless you start them with +. "
+         "They are kept only while this browser is open and are not saved anywhere.")
 for n, c in enumerate(st.session_state.get("contacts", [])):
     col1, col2 = st.columns([3, 1])
-    tel = "tel:" + re.sub(r"[^\d+]", "", c["phone"])
-    col1.link_button(f"📞 {c['name']}: {c['phone']}", tel)
+    col1.link_button(f"📞 {c['name']}: {c['tel']}", "tel:" + c["tel"])
     col2.button("Delete", key=f"del_contact_{n}", on_click=remove_contact, args=(n,))
 with st.form("contact_form", border=True):
-    st.text_input("Name (example: My daughter Ayşe)", key="contact_name")
-    st.text_input("Phone number", key="contact_phone", placeholder="0555 000 00 00")
+    st.text_input("Name (example: My daughter)", key="contact_name")
+    st.text_input(f"Phone number ({country.name}, {country.dial})", key="contact_phone",
+                  placeholder=country.example)
     st.form_submit_button("Add number", on_click=add_contact)
 msg = st.session_state.pop("contact_msg", None)
 if msg:

@@ -3,6 +3,7 @@ import streamlit as st
 
 from i18n import t
 
+import i18n
 import ui
 from medicines import FORMS as MED_FORMS, MEDICINE_NAMES
 from parser import Medication, medicine_form
@@ -23,7 +24,7 @@ def add_manual_med():
         st.session_state["add_msg"] = ("error", err)
         return
     plan["manual_count"] += 1
-    food = st.session_state.get("new_food")
+    food = st.session_state.get(f"new_food_{i18n.LANG}")
     med = Medication(
         raw_line="Medicine added by you (not in the discharge summary)",
         name=name,
@@ -31,13 +32,13 @@ def add_manual_med():
         explicit_times=times or [],
         duration_days=st.session_state.get("new_days") or None,
         food=None if food == FOODS[0] else food,
-        form=None if st.session_state.get("new_form") in (None, MED_FORMS[0]) else st.session_state.get("new_form"),
+        form=None if st.session_state.get(f"new_form_{i18n.LANG}") in (None, MED_FORMS[0]) else st.session_state.get(f"new_form_{i18n.LANG}"),
         uid=f"m{plan['manual_count']}",
         source="manual",
     )
     med.duration_text = f"{med.duration_days} gün" if med.duration_days else None  # same form as parser output
     plan["meds"].append(med)
-    for k in ("new_name", "new_dose", "new_times", "new_days", "new_form"):
+    for k in ("new_name", "new_dose", "new_times", "new_days", f"new_form_{i18n.LANG}", f"new_food_{i18n.LANG}"):
         st.session_state.pop(k, None)
     st.session_state["add_msg"] = ("success", f"{name} was added to your plan.")
 
@@ -93,7 +94,7 @@ if ui.need_plan():
 
     st.markdown(t('<h3 class="ta-h3">Medicine details</h3>'), unsafe_allow_html=True)
     show = st.segmented_control(t("Show"), ["All medicines", "Needs attention"],
-                                key=ui.bind("med_filter", "All medicines"), on_change=ui.sync, format_func=t,
+                                key=ui.bind("med_filter", "All medicines", per_lang=True), on_change=ui.sync, format_func=t,
                                 args=("med_filter",)) or "All medicines"
     shown = [m for m in meds if show == "All medicines" or ui.unclear_labels(m) or ui.is_irregular_interval(m)]
     if not shown:
@@ -206,12 +207,12 @@ if ui.need_plan():
                      index=None, key="new_name", accept_new_options=True,
                      placeholder=t("Start typing, for example Parol"))
         st.caption(t("The list only helps with spelling. It is not a recommendation and holds no dose information."))
-        st.selectbox(t("Form"), MED_FORMS, key="new_form", format_func=t)
+        st.selectbox(t("Form"), MED_FORMS, key=f"new_form_{i18n.LANG}", format_func=t)
         st.text_input(t("Dose (example: 500 mg, 1 tablet)"), key="new_dose")
         st.text_input(t("Times (example: 08:00, 20:00)"), key="new_times")
         st.number_input(t("Number of days"), min_value=1, max_value=365, step=1, value=None, key="new_days",
                         placeholder=t("Leave empty if you do not know"))
-        st.selectbox(t("With food"), FOODS, key="new_food", format_func=t)
+        st.selectbox(t("With food"), FOODS, key=f"new_food_{i18n.LANG}", format_func=t)
         st.form_submit_button(t("Add medicine"), on_click=add_manual_med)
     msg = st.session_state.pop("add_msg", None)
     if msg:

@@ -42,7 +42,7 @@ if ui.need_plan():
     st.page_link(ui.PAGES["ozet"], label=t("Change the start date"), icon="📝")
 
     choice = st.radio(t("When should the reminder appear?"), list(ALARMS),
-                      key=ui.bind("alarm", "At the dose time"), on_change=ui.sync, args=("alarm",),
+                      key=ui.bind("alarm", "At the dose time", per_lang=True), on_change=ui.sync, args=("alarm",),
                       horizontal=True, format_func=t)
 
     # What is left out, and why.

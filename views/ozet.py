@@ -78,7 +78,7 @@ st.write(
 
 st.subheader(t("1. Paste the text"))
 st.selectbox(t("You can also choose a ready-made sample to try"), [OWN_TEXT, *SAMPLES],
-             key=ui.bind("sample", OWN_TEXT), on_change=load_sample, format_func=t)
+             key=ui.bind("sample", OWN_TEXT, per_lang=True), on_change=load_sample, format_func=t)
 _sample = st.session_state.get("sample")
 _translated = _sample in SAMPLES and i18n.LANG != "tr"
 st.text_area(t("Discharge summary (original, in Turkish)") if _translated else t("Discharge summary"), key=ui.bind("doc_text", ""), on_change=ui.sync, args=("doc_text",),

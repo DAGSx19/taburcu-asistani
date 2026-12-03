@@ -61,7 +61,9 @@ CSS = """
 html { font-size: __BASE__px; }
 .block-container { max-width: 900px; padding-top: 4.5rem; }
 h1, h2, h3 { color: var(--ink); letter-spacing: -0.01em; }
-h1 { font-size: 2.1rem !important; line-height: 1.15; }
+h1 { font-size: 1.9rem !important; line-height: 1.2; text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
+h2, h3 { text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
+[data-testid="stTopNavLinkContainer"] a p, .st-key-mobnav a p { white-space: nowrap; }
 p, li, label, .stMarkdown { line-height: 1.55; }
 *:focus-visible { outline: 3px solid var(--blue) !important; outline-offset: 2px; }
 
@@ -82,7 +84,7 @@ p, li, label, .stMarkdown { line-height: 1.55; }
 @media (max-width: 767px) {
   .st-key-mobnav { display: flex; flex-wrap: wrap; gap: .5rem; }
   .st-key-mobnav [data-testid="stPageLink"] a { min-height: 2.6rem; padding: .3rem .7rem; }
-  .block-container { padding-top: 3.5rem; }
+  .block-container { padding-top: 4.2rem; }
   [data-testid="stExpandSidebarButton"] { display: none; }
 }
 
@@ -165,6 +167,12 @@ h3.ta-h3 { margin-top: 1.4rem; }
 /* Top bar with the settings button */
 .st-key-topbar { margin: -.4rem 0 .4rem; gap: .8rem; }
 .ta-topinfo { color: var(--muted); font-size: .95rem; }
+.ta-topinfo .short { display: none; }
+@media (max-width: 640px) {
+  .ta-topinfo .long { display: none; }
+  .ta-topinfo .short { display: inline; }
+  .st-key-topbar { flex-wrap: nowrap !important; }
+}
 .st-key-musicbar { max-width: 22rem; margin-left: auto; }
 .ta-translation { font-size: .95rem; color: var(--ink); line-height: 1.6; }
 
@@ -205,20 +213,31 @@ def disclaimer():
 # Streamlit drops a widget's state when its page is not shown, so each widget mirrors
 # a plain session key.
 
-def bind(key: str, default):
-    wkey = f"w_{key}"
-    if wkey not in st.session_state:
+def bind(key: str, default, per_lang: bool = False):
+    """Widget key for a value kept in st.session_state[key] across page switches.
+
+    per_lang: for choice widgets whose option texts are translated. The browser keeps
+    the option texts of a widget it already knows, so each language gets its own
+    widget (w_<key>_<lang>), always started from the stored value.
+    """
+    if per_lang:
+        wkey = f"w_{key}_{i18n.LANG}"
         st.session_state[wkey] = st.session_state.get(key, default)
+    else:
+        wkey = f"w_{key}"
+        if wkey not in st.session_state:
+            st.session_state[wkey] = st.session_state.get(key, default)
+    st.session_state[f"_wk_{key}"] = wkey
     return wkey
 
 
 def sync(key: str):
-    st.session_state[key] = st.session_state[f"w_{key}"]
+    st.session_state[key] = st.session_state[st.session_state.get(f"_wk_{key}", f"w_{key}")]
 
 
 def set_value(key: str, value):
     st.session_state[key] = value
-    st.session_state[f"w_{key}"] = value
+    st.session_state[st.session_state.get(f"_wk_{key}", f"w_{key}")] = value
 
 
 def get_plan():

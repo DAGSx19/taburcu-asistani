@@ -9,6 +9,11 @@ DISCLAIMER = "This app is not medical advice. Make your decisions together with 
 UNCLEAR = "This information is not clear in the text. Ask your doctor or pharmacist."
 
 
+def _w(widgets, name):
+    """The widget bound to a value (choice widgets get a key per language)."""
+    return next(w for w in widgets if w.key and (w.key == f"w_{name}" or w.key.startswith(f"w_{name}_")))
+
+
 def _md(at):
     return "\n".join(m.value for m in at.markdown)
 
@@ -23,7 +28,7 @@ def _new(lang="en"):
 
 def _plan(label):
     at = _new()
-    at.selectbox(key="w_sample").set_value(label).run()
+    _w(at.selectbox, "sample").set_value(label).run()
     at.button[0].click().run()
     assert not at.exception
     return at
@@ -275,7 +280,7 @@ def test_emergency_contacts_session_only():
 
 def test_country_changes_emergency_number_and_contact_format():
     at = _plan("Sample 3: Contains red flags")
-    at.selectbox(key="w_country").set_value("US").run()
+    _w(at.selectbox, "country").set_value("US").run()
     assert "call 911 immediately" in _md(at)
     _go(at, "acil")
     assert any("Call 911" in b.proto.label for b in at.get("link_button"))
@@ -298,7 +303,7 @@ def test_medicine_card_shows_course_and_how_to_take():
 def test_medicine_page_filter_needs_attention():
     at = _plan("Sample 2: Dose / frequency unclear")
     _go(at, "ilaclar")
-    at.segmented_control(key="w_med_filter").set_value("Needs attention").run()
+    _w(at.segmented_control, "med_filter").set_value("Needs attention").run()
     names = [m.value for m in at.markdown if 'class="ta-medhead"' in m.value]
     assert any("Coumadin" in n for n in names)
 
@@ -306,7 +311,7 @@ def test_medicine_page_filter_needs_attention():
 def test_medicine_page_filter_when_nothing_is_unclear():
     at = _plan("Sample 1: Normal discharge summary")
     _go(at, "ilaclar")
-    at.segmented_control(key="w_med_filter").set_value("Needs attention").run()
+    _w(at.segmented_control, "med_filter").set_value("Needs attention").run()
     assert not [m for m in at.markdown if 'class="ta-medhead"' in m.value]
     assert any("No medicine needs attention" in s.value for s in at.success)
 
@@ -315,7 +320,7 @@ def test_medicine_page_filter_when_nothing_is_unclear():
 def test_settings_live_in_a_small_popover():
     at = _new()
     assert any("Settings" in str(p.proto) for p in at.get("popover"))
-    assert at.selectbox(key="w_country").value == "TR"
+    assert _w(at.selectbox, "country").value == "TR"
     assert at.toggle(key="w_large_text").value is False
 
 
@@ -336,14 +341,14 @@ def test_emergency_page_has_nearest_hospital_and_pharmacy_links():
 
 def test_sample_shows_english_translation():
     at = _new()
-    at.selectbox(key="w_sample").set_value("Sample 1: Normal discharge summary").run()
+    _w(at.selectbox, "sample").set_value("Sample 1: Normal discharge summary").run()
     assert "DISCHARGE SUMMARY" in _md(at)
     assert at.text_area[0].label == "Discharge summary (original, in Turkish)"
 
 
 def test_samples_and_source_lines_are_translated_in_german():
     at = _new("de")
-    at.selectbox(key="w_sample").set_value("Sample 1: Normal discharge summary").run()
+    _w(at.selectbox, "sample").set_value("Sample 1: Normal discharge summary").run()
     assert "ENTLASSUNGSBERICHT" in _md(at)
     at.button[0].click().run()
     other = "".join(m.value for m in at.markdown if "ta-source" in m.value)
@@ -357,7 +362,7 @@ def test_samples_and_source_lines_are_translated_in_german():
 
 def test_turkish_interface_needs_no_sample_translation():
     at = _new("tr")
-    at.selectbox(key="w_sample").set_value("Sample 1: Normal discharge summary").run()
+    _w(at.selectbox, "sample").set_value("Sample 1: Normal discharge summary").run()
     assert "DISCHARGE SUMMARY" not in _md(at)
     assert at.text_area[0].label == "Taburcu özeti"
 
@@ -384,7 +389,7 @@ def test_turkish_and_german_interfaces():
     for lang, title, sample, button in [("tr", "İlaçlarım", "Örnek", "Planı oluştur"),
                                         ("de", "Meine Medikamente", "Beispiel", "Plan erstellen")]:
         at = _new(lang)
-        at.selectbox(key="w_sample").set_value("Sample 3: Contains red flags").run()
+        _w(at.selectbox, "sample").set_value("Sample 3: Contains red flags").run()
         at.button[0].click().run()
         assert not at.exception
         for page in ["bugun", "ilaclar", "hatirlatici", "paylas", "acil"]:
@@ -400,7 +405,7 @@ def test_turkish_and_german_interfaces():
 
 def _plan_lang(lang):
     at = _new(lang)
-    at.selectbox(key="w_sample").set_value("Sample 3: Contains red flags").run()
+    _w(at.selectbox, "sample").set_value("Sample 3: Contains red flags").run()
     at.button[0].click().run()
     return at
 

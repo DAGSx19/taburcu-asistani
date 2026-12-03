@@ -33,13 +33,12 @@ ENTRIES = [
     ("See what to do", "Ne yapmalıyım?", "Was ist zu tun?"),
     ("This app is not medical advice. Make your decisions together with your doctor.",
      "Bu uygulama tıbbi tavsiye değildir. Kararlarınızı doktorunuzla birlikte verin.",
-     "Diese App ist keine medizinische Beratung. Treffen Sie Ihre Entscheidungen gemeinsam mit Ihrer Ärztin "
-     "oder Ihrem Arzt."),
+     "Diese App ist keine ärztliche Beratung. Entscheiden Sie gemeinsam mit Ihrem Arzt."),
     ("This information is not clear in the text. Ask your doctor or pharmacist.",
      "Bu bilgi metinde net değil. Doktorunuza veya eczacınıza sorun.",
-     "Diese Information ist im Text nicht eindeutig. Fragen Sie Ihre Ärztin, Ihren Arzt oder Ihre Apotheke."),
+     "Diese Information ist im Text nicht eindeutig. Fragen Sie Ihren Arzt oder Ihre Apotheke."),
     ("Follow the instructions your doctor wrote.", "Doktorunuzun yazdığı talimatlara uyun.",
-     "Halten Sie sich an die Anweisungen, die Ihre Ärztin oder Ihr Arzt geschrieben hat."),
+     "Halten Sie sich an die Anweisungen, die Ihr Arzt geschrieben hat."),
     ("Not clear in the text", "Metinde net değil", "Im Text nicht eindeutig"),
     ("There is no plan yet. Enter your discharge summary first and your plan will appear here.",
      "Henüz bir plan yok. Önce taburcu özetinizi girin, planınız burada görünecek.",
@@ -61,7 +60,7 @@ ENTRIES = [
      "ein Abstand von {0} Stunden kann nicht im Kalender gezeigt werden"),
     ("This interval cannot be shown on a calendar. Ask your doctor or pharmacist.",
      "Bu aralık takvimde gösterilemez. Doktorunuza veya eczacınıza sorun.",
-     "Dieser Abstand kann nicht im Kalender gezeigt werden. Fragen Sie Ihre Ärztin, Ihren Arzt oder Ihre Apotheke."),
+     "Dieser Abstand kann nicht im Kalender gezeigt werden. Fragen Sie Ihren Arzt oder Ihre Apotheke."),
     ("Ongoing", "Sürekli", "Dauerhaft"),
     ("Medicine with unclear name", "Adı net olmayan ilaç", "Medikament mit unklarem Namen"),
     ("Every {} hours", "{0} saatte bir", "Alle {0} Stunden"),
@@ -124,12 +123,12 @@ ENTRIES = [
     ("Sample 2: Dose / frequency unclear", "Örnek 2: Doz / sıklık net değil", "Beispiel 2: Dosis / Häufigkeit unklar"),
     ("Sample 3: Contains red flags", "Örnek 3: Acil uyarı belirtileri içeriyor", "Beispiel 3: Enthält Warnzeichen"),
     ("Turn your discharge summary into a simple plan", "Taburcu özetinizi basit bir plana dönüştürün",
-     "Machen Sie aus Ihrem Entlassungsbericht einen einfachen Plan"),
+     "Ihr Entlassungsbericht als einfacher Plan"),
     ("Paste the discharge summary your doctor wrote (in Turkish) below. The app only reads this text: it adds "
      "no new information and never guesses an unclear dose. Your text is not saved anywhere.",
      "Doktorunuzun yazdığı taburcu özetini (Türkçe) aşağıya yapıştırın. Uygulama yalnızca bu metni okur: yeni "
      "bilgi eklemez ve net olmayan bir dozu asla tahmin etmez. Metniniz hiçbir yere kaydedilmez.",
-     "Fügen Sie unten den Entlassungsbericht ein, den Ihre Ärztin oder Ihr Arzt (auf Türkisch) geschrieben hat. "
+     "Fügen Sie unten den Entlassungsbericht ein, den Ihr Arzt (auf Türkisch) geschrieben hat. "
      "Die App liest nur diesen Text: Sie fügt keine neuen Informationen hinzu und rät niemals eine unklare Dosis. "
      "Ihr Text wird nirgendwo gespeichert."),
     ("1. Paste the text", "1. Metni yapıştırın", "1. Text einfügen"),
@@ -189,7 +188,7 @@ ENTRIES = [
      "Bu satırlar plana eklenmedi. İlaç bilgisi içeriyorlarsa doktorunuza veya eczacınıza sorun ya da satırı "
      "\"Parol 500 mg günde 3 kez tok karnına, 5 gün\" gibi yeniden yazın.",
      "Diese Zeilen wurden nicht in den Plan übernommen. Wenn sie Angaben zu Medikamenten enthalten, fragen Sie "
-     "Ihre Ärztin, Ihren Arzt oder Ihre Apotheke, oder schreiben Sie die Zeile auf Türkisch neu, etwa \"Parol "
+     "Ihren Arzt oder Ihre Apotheke, oder schreiben Sie die Zeile auf Türkisch neu, etwa \"Parol "
      "500 mg günde 3 kez tok karnına, 5 gün\" (Parol 500 mg 3-mal täglich nach dem Essen, 5 Tage)."),
     ("Other lines in your summary ({}), not medicine instructions",
      "Özetinizdeki diğer satırlar ({0}), ilaç talimatı değil",
@@ -228,8 +227,7 @@ ENTRIES = [
      "continue; you can enter the number of days on the My medicines page.",
      "\"Süre belirsiz\": metinde kaç gün kullanılacağı yazmıyor. Ne kadar devam edeceğinizi doktorunuza sorun; "
      "gün sayısını İlaçlarım sayfasında girebilirsiniz.",
-     "\"Dauer unklar\": Im Text steht nicht, wie viele Tage das Medikament zu nehmen ist. Fragen Sie Ihre Ärztin "
-     "oder Ihren Arzt, wie lange; die Anzahl der Tage können Sie auf der Seite Meine Medikamente eingeben."),
+     "\"Dauer unklar\": Im Text steht nicht, wie viele Tage das Medikament zu nehmen ist. Fragen Sie Ihren Arzt, wie lange; die Anzahl der Tage können Sie auf der Seite Meine Medikamente eingeben."),
     ("**Medicines without a known time:** {}\n\n{}", "**Saati bilinmeyen ilaçlar:** {0}\n\n{1}",
      "**Medikamente ohne bekannte Uhrzeit:** {0}\n\n{1}"),
     ("{} (duration unclear)", "{0} (süre belirsiz)", "{0} (Dauer unklar)"),
@@ -247,14 +245,14 @@ ENTRIES = [
     ("What your summary says:", "Özetinizde yazanlar:", "Was in Ihrem Bericht steht:"),
     ("Your summary does not mention food or diet. Ask your doctor whether you should follow a diet.",
      "Özetinizde yemek veya diyetten söz edilmiyor. Bir diyete uymanız gerekip gerekmediğini doktorunuza sorun.",
-     "Ihr Bericht erwähnt weder Essen noch Diät. Fragen Sie Ihre Ärztin oder Ihren Arzt, ob Sie eine Diät "
+     "Ihr Bericht erwähnt weder Essen noch Diät. Fragen Sie Ihren Arzt, ob Sie eine Diät "
      "einhalten sollen."),
     ("General tips (not medical advice)", "Genel öneriler (tıbbi tavsiye değildir)",
      "Allgemeine Tipps (keine medizinische Beratung)"),
     ("General tips for everyone, not about your illness or medicines. Follow your doctor's diet instructions "
      "first.", "Herkes için genel öneriler; hastalığınız veya ilaçlarınızla ilgili değildir. Önce doktorunuzun "
      "diyet talimatlarına uyun.", "Allgemeine Tipps für alle, nicht zu Ihrer Krankheit oder Ihren Medikamenten. "
-     "Halten Sie sich zuerst an die Ernährungsanweisungen Ihrer Ärztin oder Ihres Arztes."),
+     "Halten Sie sich zuerst an die Ernährungsanweisungen Ihres Arztes."),
     ("Try to eat your meals at about the same times each day. It also makes medicines taken \"with food\" or "
      "\"on an empty stomach\" easier to remember.",
      "Öğünlerinizi her gün yaklaşık aynı saatlerde yemeye çalışın. Bu, \"tok karnına\" veya \"aç karnına\" "
@@ -263,20 +261,20 @@ ENTRIES = [
      "Essen\" oder \"auf nüchternen Magen\" leichter merken."),
     ("If your doctor gave you a limit for salt, sugar or fluids, follow that limit. This app cannot know your "
      "limits.", "Doktorunuz tuz, şeker veya sıvı için bir sınır verdiyse o sınıra uyun. Bu uygulama sizin "
-     "sınırlarınızı bilemez.", "Wenn Ihre Ärztin oder Ihr Arzt Ihnen eine Grenze für Salz, Zucker oder "
+     "sınırlarınızı bilemez.", "Wenn Ihr Arzt Ihnen eine Grenze für Salz, Zucker oder "
      "Flüssigkeit genannt hat, halten Sie sich daran. Diese App kann Ihre Grenzen nicht kennen."),
     ("Ask your doctor or pharmacist before you start any herbal product, vitamin or supplement, because some "
      "of them affect medicines.", "Bitkisel ürün, vitamin veya takviyeye başlamadan önce doktorunuza veya "
-     "eczacınıza sorun; bazıları ilaçları etkiler.", "Fragen Sie Ihre Ärztin, Ihren Arzt oder Ihre Apotheke, "
+     "eczacınıza sorun; bazıları ilaçları etkiler.", "Fragen Sie Ihren Arzt oder Ihre Apotheke, "
      "bevor Sie pflanzliche Mittel, Vitamine oder Nahrungsergänzungen beginnen, denn manche beeinflussen "
      "Medikamente."),
     ("Do not stop or change a medicine because of how you eat; ask your doctor first.",
      "Beslenmeniz yüzünden bir ilacı bırakmayın veya değiştirmeyin; önce doktorunuza sorun.",
-     "Setzen Sie kein Medikament wegen Ihrer Ernährung ab und ändern Sie es nicht; fragen Sie zuerst Ihre "
-     "Ärztin oder Ihren Arzt."),
+     "Setzen Sie kein Medikament wegen Ihrer Ernährung ab und ändern Sie es nicht; fragen Sie zuerst "
+     "Ihren Arzt."),
     ("Move a little every day only as much as your doctor allows.",
      "Her gün yalnızca doktorunuzun izin verdiği kadar hareket edin.",
-     "Bewegen Sie sich jeden Tag ein wenig, aber nur so viel, wie Ihre Ärztin oder Ihr Arzt erlaubt."),
+     "Bewegen Sie sich jeden Tag ein wenig, aber nur so viel, wie Ihr Arzt erlaubt."),
 
     # --- My medicines page -------------------------------------------------------------
     ("For each medicine we show, in plain language, what your summary says. If the text gives no time, we do "
@@ -284,7 +282,7 @@ ENTRIES = [
      "Her ilaç için özetinizde yazanları sade bir dille gösteriyoruz. Metinde saat yoksa biz önermiyoruz; "
      "doktorunuzun söylediği saati siz girebilirsiniz.",
      "Für jedes Medikament zeigen wir in einfacher Sprache, was in Ihrem Bericht steht. Wenn der Text keine "
-     "Uhrzeit nennt, schlagen wir keine vor; Sie können die Uhrzeit eingeben, die Ihre Ärztin oder Ihr Arzt "
+     "Uhrzeit nennt, schlagen wir keine vor; Sie können die Uhrzeit eingeben, die Ihr Arzt "
      "genannt hat."),
     ("medicine", "ilaç", "Medikament"),
     ("medicines", "ilaç", "Medikamente"),
@@ -303,8 +301,8 @@ ENTRIES = [
     ("Needs attention", "Dikkat gerekenler", "Braucht Aufmerksamkeit"),
     ("No medicine needs attention. Still check every detail with your doctor.",
      "Dikkat gerektiren ilaç yok. Yine de her ayrıntıyı doktorunuzla kontrol edin.",
-     "Kein Medikament braucht besondere Aufmerksamkeit. Prüfen Sie trotzdem jedes Detail mit Ihrer Ärztin "
-     "oder Ihrem Arzt."),
+     "Kein Medikament braucht besondere Aufmerksamkeit. Prüfen Sie trotzdem jedes Detail mit "
+     "Ihrem Arzt."),
     ("Added by you", "Sizin eklediğiniz", "Von Ihnen hinzugefügt"),
     ("From your summary", "Özetinizden", "Aus Ihrem Bericht"),
     ("{} unclear", "{0} net değil", "{0} unklar"),
@@ -338,7 +336,7 @@ ENTRIES = [
     ("Starts on {}.", "{0} tarihinde başlıyor.", "Beginnt am {0}."),
     ("The written number of days is over. Ask your doctor before stopping or continuing.",
      "Yazılan gün sayısı doldu. Bırakmadan veya devam etmeden önce doktorunuza sorun.",
-     "Die angegebene Anzahl Tage ist vorbei. Fragen Sie Ihre Ärztin oder Ihren Arzt, bevor Sie aufhören oder "
+     "Die angegebene Anzahl Tage ist vorbei. Fragen Sie Ihren Arzt, bevor Sie aufhören oder "
      "weitermachen."),
     ("Not clear: {}. {}", "Net değil: {0}. {1}", "Unklar: {0}. {1}"),
     ("Line in the summary: {}", "Özetteki satır: {0}", "Zeile im Bericht: {0}"),
@@ -349,7 +347,7 @@ ENTRIES = [
      "Uhrzeiten (mit Komma trennen, Beispiel: 08:00, 20:00)"),
     ("No time in the text; enter the time your doctor told you",
      "Metinde saat yok; doktorunuzun söylediği saati girin",
-     "Keine Uhrzeit im Text; geben Sie die Uhrzeit ein, die Ihre Ärztin oder Ihr Arzt genannt hat"),
+     "Keine Uhrzeit im Text; geben Sie die Uhrzeit ein, die Ihr Arzt genannt hat"),
     ("Number of days (for the calendar)", "Gün sayısı (takvim için)", "Anzahl Tage (für den Kalender)"),
     ("Enter the number of days", "Gün sayısını girin", "Anzahl Tage eingeben"),
     ("Remove this medicine from the plan", "Bu ilacı plandan çıkar", "Dieses Medikament aus dem Plan entfernen"),
@@ -358,7 +356,7 @@ ENTRIES = [
      "added by you\" and is not saved anywhere.",
      "Doktorunuzun söylediği ama özette olmayan bir ilacı ekleyebilirsiniz. \"Sizin eklediğiniz ilaç\" olarak "
      "gösterilir ve hiçbir yere kaydedilmez.",
-     "Sie können ein Medikament hinzufügen, das Ihre Ärztin oder Ihr Arzt genannt hat, das aber nicht im "
+     "Sie können ein Medikament hinzufügen, das Ihr Arzt genannt hat, das aber nicht im "
      "Bericht steht. Es wird als \"Von Ihnen hinzugefügtes Medikament\" angezeigt und nirgendwo gespeichert."),
     ("Medicine name (search {} names, or type your own)", "İlaç adı ({0} isim içinde arayın veya kendiniz yazın)",
      "Name des Medikaments ({0} Namen durchsuchen oder selbst eingeben)"),
@@ -378,7 +376,7 @@ ENTRIES = [
     ("Follow-up", "Kontrol", "Kontrolle"),
     ("Your follow-up appointment: **{}**", "Kontrol randevunuz: **{0}**", "Ihr Kontrolltermin: **{0}**"),
     ("Follow-up: **{}**. Ask your doctor for the exact date.", "Kontrol: **{0}**. Kesin tarihi doktorunuza sorun.",
-     "Kontrolle: **{0}**. Fragen Sie Ihre Ärztin oder Ihren Arzt nach dem genauen Datum."),
+     "Kontrolle: **{0}**. Fragen Sie Ihren Arzt nach dem genauen Datum."),
     ("No follow-up date was found in the summary. {}", "Özette kontrol tarihi bulunamadı. {0}",
      "Im Bericht wurde kein Kontrolltermin gefunden. {0}"),
 
@@ -400,7 +398,7 @@ ENTRIES = [
      "**Saati bilinmiyor, takvime eklenmedi:** {0}. Metinde saat yok. Doktorunuzun söylediği saati İlaçlarım "
      "sayfasında girebilirsiniz.",
      "**Uhrzeit unbekannt, nicht im Kalender:** {0}. Der Text nennt keine Uhrzeit. Sie können die Uhrzeit, die "
-     "Ihre Ärztin oder Ihr Arzt genannt hat, auf der Seite Meine Medikamente eingeben."),
+     "Ihr Arzt genannt hat, auf der Seite Meine Medikamente eingeben."),
     ("**Number of days unknown, not added to the calendar:** {}. You can enter the number of days on the My "
      "medicines page.", "**Gün sayısı bilinmiyor, takvime eklenmedi:** {0}. Gün sayısını İlaçlarım sayfasında "
      "girebilirsiniz.", "**Anzahl Tage unbekannt, nicht im Kalender:** {0}. Sie können die Anzahl Tage auf der "
@@ -410,7 +408,7 @@ ENTRIES = [
     ("Go to My medicines", "İlaçlarım'a git", "Zu Meine Medikamente"),
     ("The follow-up date was not added to the calendar. Ask your doctor for the date. (The summary says: {})",
      "Kontrol tarihi takvime eklenmedi. Tarihi doktorunuza sorun. (Özette yazan: {0})",
-     "Der Kontrolltermin wurde nicht in den Kalender übernommen. Fragen Sie Ihre Ärztin oder Ihren Arzt nach dem "
+     "Der Kontrolltermin wurde nicht in den Kalender übernommen. Fragen Sie Ihren Arzt nach dem "
      "Datum. (Im Bericht steht: {0})"),
     ("What will be added to the calendar", "Takvime eklenecekler", "Was in den Kalender kommt"),
     ("Before downloading, compare each item with the original line in the summary.",
@@ -447,14 +445,14 @@ ENTRIES = [
 
     # --- Print & share page ------------------------------------------------------------
     ("Print and share", "Yazdır ve paylaş", "Drucken und teilen"),
-    ("Questions for my doctor", "Doktoruma soracaklarım", "Fragen an meine Ärztin / meinen Arzt"),
+    ("Questions for my doctor", "Doktoruma soracaklarım", "Fragen an meinen Arzt"),
     ("These questions come from the information that is missing or unclear in your summary. Take them to your "
      "doctor or pharmacist.", "Bu sorular özetinizdeki eksik veya net olmayan bilgilerden çıkarıldı. "
      "Doktorunuza veya eczacınıza götürün.", "Diese Fragen ergeben sich aus fehlenden oder unklaren Angaben in "
-     "Ihrem Bericht. Nehmen Sie sie mit zu Ihrer Ärztin, Ihrem Arzt oder in die Apotheke."),
+     "Ihrem Bericht. Nehmen Sie sie mit zu Ihrem Arzt oder in die Apotheke."),
     ("No unclear information was found. You can still ask your doctor anything you want.",
      "Net olmayan bilgi bulunamadı. Yine de doktorunuza istediğiniz her şeyi sorabilirsiniz.",
-     "Es wurden keine unklaren Angaben gefunden. Sie können Ihre Ärztin oder Ihren Arzt trotzdem alles fragen."),
+     "Es wurden keine unklaren Angaben gefunden. Sie können Ihren Arzt trotzdem alles fragen."),
     ("Printable medicine chart", "Yazdırılabilir ilaç çizelgesi", "Medikamentenplan zum Ausdrucken"),
     ("One page with every medicine by part of the day, a column to tick, and the questions above. Open the "
      "file and press Print.", "Her ilacın günün hangi bölümünde alınacağını gösteren, işaretleme sütunu olan ve "

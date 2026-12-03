@@ -39,17 +39,18 @@ def calm_music() -> bytes:
 
 with st.container(key="topbar", horizontal=True, horizontal_alignment="right", vertical_alignment="center"):
     c = ui.country()
-    st.markdown(t(f'<span class="ta-topinfo">Emergency number in {ui.esc(t(c.name))}: <b>{ui.esc(c.emergency)}</b></span>'),
+    st.markdown(t(f'<span class="ta-topinfo"><span class="long">Emergency number in {ui.esc(t(c.name))}:</span>'
+                  f'<span class="short">🚨</span> <b>{ui.esc(c.emergency)}</b></span>'),
                 unsafe_allow_html=True)
     with st.popover(t("Settings"), icon="⚙️"):
         large = st.toggle(t("Large text"), key=ui.bind("large_text", False),
                           on_change=ui.sync, args=("large_text",))
         st.selectbox(t("Country (sets the emergency number)"), [c.code for c in countries.COUNTRIES],
                      format_func=lambda code: f"{t(countries.get(code).name)} ({countries.get(code).emergency})",
-                     key=ui.bind("country", countries.DEFAULT), on_change=ui.sync, args=("country",))
+                     key=ui.bind("country", countries.DEFAULT, per_lang=True), on_change=ui.sync, args=("country",))
         st.selectbox(t("Language"), ["auto", *i18n.LANGS],
                      format_func=lambda code: t("Automatic (from country)") if code == "auto" else i18n.LANGS[code],
-                     key=ui.bind("lang", "auto"), on_change=ui.sync, args=("lang",))
+                     key=ui.bind("lang", "auto", per_lang=True), on_change=ui.sync, args=("lang",))
         play = st.toggle(t("Relaxing music"), key=ui.bind("music", False), on_change=ui.sync, args=("music",),
                          help=t("A calm sound made by the app itself. Nothing is downloaded."))
         st.caption(t("Settings are kept only while this browser tab is open."))
